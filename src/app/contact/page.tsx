@@ -157,14 +157,6 @@ export default function ContactPage() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-col items-center gap-1 xl:flex-row xl:justify-between xl:gap-[var(--space-32)]">
                   <span className="gotham text-[16px] text-gray-400">
-                    Sun - Tue
-                  </span>
-                  <span className="gotham text-[16px] text-gray-500">
-                    Closed
-                  </span>
-                </div>
-                <div className="flex flex-col items-center gap-1 xl:flex-row xl:justify-between xl:gap-[var(--space-32)]">
-                  <span className="gotham text-[16px] text-gray-400">
                     Wed - Fri
                   </span>
                   <span className="gotham text-[16px] text-[#cda873]">

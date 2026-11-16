@@ -30,13 +30,18 @@ export default function StepDateTime({
   onDateChange,
   onSlotSelect,
 }: Props) {
+  // Business is closed Sun (0), Mon (1), Tue (2). Only show open dates (Wed-Sat).
   const days = useMemo(() => {
     const out: Date[] = [];
-    const today = new Date();
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      out.push(d);
+    const current = new Date();
+    let daysChecked = 0;
+    while (out.length < 14 && daysChecked < 35) {
+      const dayOfWeek = current.getDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 1 && dayOfWeek !== 2) {
+        out.push(new Date(current));
+      }
+      current.setDate(current.getDate() + 1);
+      daysChecked++;
     }
     return out;
   }, []);

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import {
   useAppointments,
   useCancelAppointment,
@@ -17,11 +18,17 @@ const STATUSES: AppointmentStatus[] = [
   "scheduled", "checked_in", "in_progress", "completed", "cancelled", "no_show",
 ];
 
+const INITIAL_FILTERS = {
+  from: "",
+  to: "",
+  worker_id: "",
+  status: "",
+  page: 1,
+};
+
 /** Master booking table: filter by range/worker/status, cancel & reschedule. */
 export default function MasterCalendar() {
-  const [filters, setFilters] = useState({
-    from: "", to: "", worker_id: "", status: "", page: 1,
-  });
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
 
   const { data: workers } = useWorkers();
@@ -35,25 +42,88 @@ export default function MasterCalendar() {
   const cancel = useCancelAppointment();
 
   const set = (patch: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...patch });
+  const resetFilters = () => setFilters(INITIAL_FILTERS);
+
+  const hasActiveFilters = Boolean(
+    filters.from || filters.to || filters.worker_id || filters.status
+  );
 
   return (
     <>
-      <Card title="Master Calendar">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          <input type="date" className={inputClass} value={filters.from} onChange={(e) => set({ from: e.target.value })} />
-          <input type="date" className={inputClass} value={filters.to} onChange={(e) => set({ to: e.target.value })} />
-          <select className={inputClass} value={filters.worker_id} onChange={(e) => set({ worker_id: e.target.value })}>
-            <option value="">All specialists</option>
-            {(workers ?? []).map((w) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </select>
-          <select className={inputClass} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
-            <option value="">All statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
-            ))}
-          </select>
+      <Card
+        title="Master Calendar"
+        action={
+          hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="gotham text-[12px] text-[#cda873] hover:text-[#e4cc9e] transition-all cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#cba660]/30 hover:border-[#cba660] bg-[#cba660]/10"
+              title="Reset all filters"
+            >
+              <RotateCcw size={12} />
+              <span>Reset Filters</span>
+            </button>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-2.5 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <input
+              type="date"
+              className={inputClass}
+              value={filters.from}
+              onChange={(e) => set({ from: e.target.value })}
+              title="From date"
+            />
+            <input
+              type="date"
+              className={inputClass}
+              value={filters.to}
+              onChange={(e) => set({ to: e.target.value })}
+              title="To date"
+            />
+            <select
+              className={inputClass}
+              value={filters.worker_id}
+              onChange={(e) => set({ worker_id: e.target.value })}
+            >
+              <option value="">All specialists</option>
+              {(workers ?? []).map((w) => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+            <select
+              className={inputClass}
+              value={filters.status}
+              onChange={(e) => set({ status: e.target.value })}
+            >
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
+              ))}
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between pt-1 px-1">
+              <span className="gotham text-[12px] text-[var(--dash-text-muted)]">
+                Active filters: {[
+                  filters.from && `From: ${filters.from}`,
+                  filters.to && `To: ${filters.to}`,
+                  filters.worker_id && (workers?.find((w) => String(w.id) === filters.worker_id)?.name ?? "Specialist"),
+                  filters.status && filters.status.replace(/_/g, " "),
+                ].filter(Boolean).join(" · ")}
+              </span>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="gotham text-[12px] text-[#cda873] hover:text-[#e4cc9e] hover:underline transition-colors cursor-pointer flex items-center gap-1 font-medium ml-auto"
+              >
+                <RotateCcw size={12} />
+                <span>Reset selection</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {isLoading && <p className="gotham text-[var(--dash-text-muted)] text-[15px]">Loading appointments…</p>}
@@ -68,6 +138,23 @@ export default function MasterCalendar() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--dash-border-soft)]">
+              {!isLoading && (data?.data ?? []).length === 0 && (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[var(--dash-text-faint)]">
+                    <p className="gotham text-[14px]">No appointments found matching your filters.</p>
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="mt-3 inline-flex items-center gap-1.5 gotham text-[12px] text-[#cda873] hover:underline cursor-pointer"
+                      >
+                        <RotateCcw size={12} />
+                        <span>Reset filter selection</span>
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              )}
               {(data?.data ?? []).map((a) => (
                 <tr key={a.id}>
                   <td className="gotham text-[#cda873] text-[14px] py-4 pr-4">{a.booking_reference}</td>

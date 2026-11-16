@@ -40,7 +40,7 @@ const priceLabel = (product: Product) =>
 
 /** Wig units link to their own page at /wigs/<slug>. */
 const productHref = (product: Product) =>
-  getUnit(product.slug) ? `/wigs/${product.slug}` : undefined;
+  product.slug ? `/wigs/${product.slug}` : undefined;
 
 export default function ShopProducts() {
   const { data, isLoading, error } = useProducts();
