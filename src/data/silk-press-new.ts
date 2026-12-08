@@ -125,6 +125,7 @@ export const silkPressPage = {
     video: "/images/silk-press-02.mp4",
     image: "/images/silk-pres-image.png",
   },
+  
 
   why: {
     eyebrow: "Why It Matters",
