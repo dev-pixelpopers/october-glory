@@ -122,7 +122,7 @@ export const silkPressPage = {
       "Straight, shiny and full of movement, without permanently altering your curl pattern.",
     ],
     /** PLACEHOLDER — replace with the ~22s finished-look clip. */
-    video: "/images/silk-video.mov",
+    video: "/images/silk-press-02.mp4",
     image: "/images/silk-press-after.png",
   },
 
