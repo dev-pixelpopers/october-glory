@@ -6,11 +6,11 @@ import { useState, useEffect, useCallback } from "react";
 // maintenance-package imagery exists yet. Swap the paths and alt text once
 // the real photos are in /public/images.
 const slides = [
-  { src: "/images/bridal-slider-01.webp", alt: "Bridal hairstyle look 1" },
-  { src: "/images/bridal-slider-02.webp", alt: "Bridal hairstyle look 2" },
-  { src: "/images/bridal-slider-03.webp", alt: "Bridal hairstyle look 3" },
-  { src: "/images/bridal-slider-04.webp", alt: "Bridal hairstyle look 4" },
-  { src: "/images/bridal-slider-05.webp", alt: "Bridal hairstyle look 5" },
+  { src: "/images/bride-slide-1.webp", alt: "Bridal hairstyle look 1" },
+  { src: "/images/bride-slide-2.webp", alt: "Bridal hairstyle look 2" },
+  { src: "/images/bride-slide-3.webp", alt: "Bridal hairstyle look 3" },
+  { src: "/images/bride-slide-4.webp", alt: "Bridal hairstyle look 4" },
+  { src: "/images/bride-slide-5.webp", alt: "Bridal hairstyle look 5" },
 ];
 
 export default function MaintenanceSlider() {
