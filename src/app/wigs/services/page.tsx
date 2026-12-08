@@ -7,6 +7,26 @@ import MembershipCta from "@/app/components/service-detail/membership-cta";
 import ServiceCta from "@/app/components/service-detail/service-cta";
 import WigSideTab from "@/app/components/wig-services/wig-side-tab";
 import { wigServicesPage } from "@/data/wig-services";
+import type { Package } from "@/lib/api/types";
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api").replace(
+  "//localhost:",
+  "//127.0.0.1:",
+);
+
+async function fetchWigMaintenancePackages(): Promise<Package[]> {
+  try {
+    const res = await fetch(`${API_BASE}/packages?collection=maintenance`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json?.data) ? (json.data as Package[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export const metadata = {
   title: wigServicesPage.meta.title,
@@ -24,7 +44,9 @@ export const metadata = {
  * A literal `services` segment wins over the sibling `[unit]` route, so this
  * page and /wigs/tiffany coexist without a collision.
  */
-export default function WigServicesPage() {
+export default async function WigServicesPage() {
+  const initialPackages = await fetchWigMaintenancePackages();
+
   return (
     <div className="main-app bg-[#1B1B1B]">
       <Header theme="dark" />
@@ -40,7 +62,11 @@ export default function WigServicesPage() {
 
       <ClientJourney tone="light" />
 
-      <WigPackages variant="packages" tone="dark" />
+      <WigPackages
+        variant="packages"
+        tone="dark"
+        initialPackages={initialPackages}
+      />
 
       <WigPackages variant="add-ons" tone="light" />
 
