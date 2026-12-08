@@ -55,7 +55,7 @@ export const silkPressPage = {
     intro:
       "Our signature method for straight, silky hair without compromising your curls.",
     /** PLACEHOLDER — replace with the professional shoot. */
-    image: "/images/silk-press-hero.webp",
+    image: "/images/Frame-49.png",
   },
 
   /**
@@ -122,7 +122,7 @@ export const silkPressPage = {
       "Straight, shiny and full of movement, without permanently altering your curl pattern.",
     ],
     /** PLACEHOLDER — replace with the ~22s finished-look clip. */
-    video: "/images/silk-press-finish.mp4",
+    video: "/images/silk-video.mov",
     image: "/images/silk-press-after.png",
   },
 

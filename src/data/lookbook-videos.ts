@@ -67,72 +67,10 @@ const v = (
   orientation,
 });
 
-/** A photograph. It is its own poster — there is nothing to load on click. */
-const img = (
-  file: string,
-  label: string,
-  category: VideoCategory,
-  description: string,
-  orientation: LookbookMedia["orientation"] = "portrait"
-): LookbookMedia => ({
-  kind: "image",
-  src: `/images/${file}`,
-  poster: `/images/${file}`,
-  label,
-  category,
-  orientation,
-  description,
-});
-
-/**
- * The handful of curated stills that used to sit in their own masonry grid
- * above the clips. The page had two galleries and two filter bars doing the
- * same job; these moved into the one wall and the grid went.
- */
-export const lookbookImages: LookbookMedia[] = [
-  img(
-    "confidance-image.png",
-    "Length & Flow",
-    "Extensions",
-    "Waist-length install with custom curl pattern matching.",
-    "landscape"
-  ),
-  img(
-    "about-img.png",
-    "Sleek & Polished",
-    "Silk Press",
-    "A crisp, bouncy press with heat-protective spa treatment.",
-    "landscape"
-  ),
-  img(
-    "perfect-image.png",
-    "Precision Cut Wig",
-    "Wigs",
-    "Customized unit with layered framing cut to complement face shape."
-  ),
-  img(
-    "guide-image.png",
-    "Burgundy Deep Tones",
-    "Color",
-    "Bold colour transformation with deep berry undertones."
-  ),
-];
+export const lookbookImages: LookbookMedia[] = [];
 
 export const lookbookVideos: LookbookMedia[] = [
-  // ── Units: the ten client films that run on /wigs and each unit's page.
-  v("Amanda.mp4", "Amanda — Unit", "Wigs", "landscape"),
-  v("Amber.mp4", "Amber — Unit", "Wigs"),
-  v("Becka.mp4", "Becka — Unit", "Wigs"),
-  v("Kelly.mp4", "Kelly — Unit", "Wigs", "landscape"),
-  v("Payton.mp4", "Payton — Unit", "Wigs", "landscape"),
-  v("Phoebe.mp4", "Phoebe — Unit", "Wigs", "landscape"),
-  v("Samantha.mp4", "Samantha — Unit", "Wigs", "landscape"),
-  v("Sunday.mp4", "Sunday — Unit", "Wigs", "landscape"),
-  v("Tiffany.mp4", "Tiffany — Unit", "Wigs", "landscape"),
-  v("Tricia.mp4", "Tricia — Unit", "Wigs", "landscape"),
-
-  // ── Wigs, the rest.
-  v("unit-main.mp4", "Install, Start To Finish", "Wigs", "landscape"),
+  // ── Wigs.
   v("wig-featured.webm", "Naturally Woven", "Wigs"),
   v("video-04.mp4", "Custom Lace Front", "Wigs"),
   v("video-3.mp4", "Wig Fitting", "Wigs"),

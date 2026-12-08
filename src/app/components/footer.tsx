@@ -80,17 +80,17 @@ export default function Footer() {
 
             <div className="flex flex-col gap-[clamp(10px,8.54px_+_0.389vw,16px)] text-sm">
               <div className="flex justify-start items-center gap-[clamp(13px,11.3px_+_0.454vw,20px)]">
-                <span className="text-gray-800 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Sun - Tue</span>
-                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Closed</span>
-              </div>
-              <div className="flex justify-start items-center gap-[clamp(13px,11.3px_+_0.454vw,20px)]">
-                <span className="text-gray-800 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Wed - Fri</span>
-                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">10:00 am - 4:00 pm</span>
+                <span className="text-gray-800 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Mon-Fri </span>
+                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">10:00am to 3:00pm</span>
               </div>
               <div className="flex justify-start items-center gap-[clamp(13px,11.3px_+_0.454vw,20px)]">
                 <span className="text-gray-800 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Saturday</span>
-                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">10:00 am - 1:00 pm</span>
+                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">07:00 am - 2:00pm</span>
               </div>
+              {/* <div className="flex justify-start items-center gap-[clamp(13px,11.3px_+_0.454vw,20px)]">
+                <span className="text-gray-800 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">Saturday</span>
+                <span className="text-gray-600 gotham text-[length:clamp(17px,16.27px_+_0.194vw,20px)]">10:00 am - 1:00 pm</span>
+              </div> */}
             </div>
           </div>
 

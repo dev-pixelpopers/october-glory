@@ -157,10 +157,10 @@ export default function ContactPage() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-col items-center gap-1 xl:flex-row xl:justify-between xl:gap-[var(--space-32)]">
                   <span className="gotham text-[16px] text-gray-400">
-                    Wed - Fri
+                    Mon - Fri
                   </span>
                   <span className="gotham text-[16px] text-[#cda873]">
-                    10:00 am - 4:00 pm
+                    10:00am to 3:00pm
                   </span>
                 </div>
                 <div className="flex flex-col items-center gap-1 xl:flex-row xl:justify-between  xl:gap-[var(--space-32)]">
@@ -168,7 +168,7 @@ export default function ContactPage() {
                     Saturday
                   </span>
                   <span className="gotham text-[16px] text-[#cda873]">
-                    10:00 am - 1:00 pm
+                    07:00 am - 2:00pm
                   </span>
                 </div>
               </div>
