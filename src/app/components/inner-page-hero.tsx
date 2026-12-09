@@ -26,7 +26,7 @@ export type InnerPageHeroProps = {
   children?: React.ReactNode;
 };
 
-const  DEFAULT_IMAGE = "/images/servicce.png";
+const DEFAULT_IMAGE = "/images/servicce.png";
 
 /**
  * The full-height banner at the top of every inner page.
@@ -75,21 +75,21 @@ export default function InnerPageHero({
   return (
     <section
       className="relative w-full min-h-screen flex items-start max-lg:items-center pt-[20%] pb-[5%] justify-center overflow-hidden"
-      
+
       style={
         image
           ? {
-              backgroundImage: `linear-gradient(180deg, rgba(27,27,27,0.6) 0%, rgba(27,27,27,0.85) 100%), url('${image}')`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }
+            backgroundImage: `linear-gradient(180deg, rgba(27,27,27,0.6) 0%, rgba(27,27,27,0.85) 100%), url('${image}')`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
           : {
-              // No photograph, so the overlay is the whole background. It runs
-              // the same direction as the scrim above and lands on the page's
-              // own ink, so the hero meets the first section without a seam.
-              backgroundImage:
-                "linear-gradient(180deg, #000000 0%, #1B1B1B 100%)",
-            }
+            // No photograph, so the overlay is the whole background. It runs
+            // the same direction as the scrim above and lands on the page's
+            // own ink, so the hero meets the first section without a seam.
+            backgroundImage:
+              "linear-gradient(180deg, #000000 0%, #1B1B1B 100%)",
+          }
       }
     >
       {/* Subtle grain overlay */}
@@ -100,7 +100,7 @@ export default function InnerPageHero({
 
         <h1
           ref={headingRef}
-          className="andrea text-[length:var(--fs-h1)] leading-[2] text-white mb-0 tracking-wide flex flex-col"
+          className="andrea text-[length:clamp(38px,19.5px_+_4.93vw,110px)] leading-[1.3] text-white mb-0 tracking-wide flex flex-col"
         >
           {title}
           {subtitle && (
