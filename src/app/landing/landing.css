@@ -1,0 +1,75 @@
+/* Landing page — the few things Tailwind utilities can't express. */
+
+@keyframes landingMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes landingFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landingScrollCue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(200%);
+  }
+}
+
+.landing-marquee-track {
+  animation: landingMarquee 38s linear infinite;
+}
+
+.landing-quotes-track {
+  animation: landingMarquee 70s linear infinite;
+}
+
+.landing-quotes-reverse {
+  animation-direction: reverse;
+}
+
+/* Hover holds a ribbon still so it can be read. */
+.landing-marquee:hover .landing-marquee-track,
+.landing-quotes:hover .landing-quotes-track {
+  animation-play-state: paused;
+}
+
+.landing-fade-in {
+  animation: landingFadeIn 0.5s ease both;
+}
+
+.landing-scroll-cue {
+  animation: landingScrollCue 1.8s ease-in-out infinite;
+}
+
+/* Collection deck: sized by whichever of width / height runs out first. */
+.unit-deck {
+  width: min(58vw, 32dvh, 400px);
+}
+
+@media (min-width: 1024px) {
+  .unit-deck {
+    width: min(30vw, 58dvh, 420px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee-track,
+  .landing-quotes-track,
+  .landing-scroll-cue {
+    animation: none;
+  }
+}
