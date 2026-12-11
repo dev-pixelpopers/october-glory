@@ -134,7 +134,7 @@ export function ArrowLink({ children, tone = "light", href, onClick, external, c
   const circle =
     tone === "light"
       ? "border-gray-400 text-gray-300 group-hover:bg-white group-hover:text-black"
-      : "border-black text-black group-hover:bg-black group-hover:text-white";
+      : "border-black text-[#000] group-hover:bg-black group-hover:text-white";
   const label = tone === "light" ? "text-white" : "text-black";
 
   const inner = (
@@ -181,9 +181,9 @@ export function PillButton({
   className?: string;
 }) {
   const tones = {
-    dark: "border-black text-black hover:bg-black hover:text-white",
-    light: "border-white text-white hover:bg-white hover:text-black",
-    gold: "border-[#C0A062] bg-[#C0A062] text-black hover:bg-transparent hover:text-[#C0A062]",
+    dark: "border-black text-[#000] hover:bg-black hover:text-[#9C6D51]",
+    light: "border-white text-[#fff] hover:bg-white hover:text-black",
+    gold: "border-[#C0A062] bg-[#C0A062] text-[#000] hover:bg-transparent hover:text-[#C0A062]",
   };
   return (
     <Link

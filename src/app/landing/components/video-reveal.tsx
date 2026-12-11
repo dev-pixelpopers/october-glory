@@ -25,9 +25,18 @@ export default function VideoReveal() {
         { desktop: "(min-width: 768px)", mobile: "(max-width: 767px)" },
         (ctx) => {
           const { desktop } = ctx.conditions as { desktop: boolean };
-          gsap.set(frameRef.current, {
-            clipPath: desktop ? "inset(26% 34% 26% 34% round 28px)" : "inset(30% 14% 30% 14% round 22px)",
-          });
+          const frame = frameRef.current!;
+
+          // Tween plain numbers and build the clip-path ourselves. Tweening the
+          // clip-path string directly breaks: the browser shortens
+          // "inset(26% 34% 26% 34%)" to "inset(26% 34%)", GSAP then pairs the
+          // wrong numbers and only the top/right edges animate (the frame
+          // jumps to the bottom-left instead of growing from the centre).
+          const box = desktop ? { y: 26, x: 34, r: 28 } : { y: 30, x: 14, r: 22 };
+          const draw = () => {
+            frame.style.clipPath = `inset(${box.y}% ${box.x}% ${box.y}% ${box.x}% round ${box.r}px)`;
+          };
+          draw();
           gsap.set(shadeRef.current, { opacity: 0 });
 
           gsap
@@ -35,7 +44,7 @@ export default function VideoReveal() {
               defaults: { ease: "none" },
               scrollTrigger: { trigger: sectionRef.current, start: "top top", end: "bottom bottom", scrub: 1 },
             })
-            .to(frameRef.current, { clipPath: "inset(0% 0% 0% 0% round 0px)", duration: 2 })
+            .to(box, { y: 0, x: 0, r: 0, duration: 2, onUpdate: draw })
             .to(leftRef.current, { xPercent: -120, opacity: 0, duration: 1.6 }, 0)
             .to(rightRef.current, { xPercent: 120, opacity: 0, duration: 1.6 }, 0)
             .to(shadeRef.current, { opacity: 1, duration: 0.6 }, 1.6)

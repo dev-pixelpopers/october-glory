@@ -69,10 +69,10 @@ export default function LaunchHero() {
       {/* Team image — layered behind the copy, so it has to be absolute. */}
       <div
         ref={imageRef}
-        className="absolute left-1/2 bottom-0 -translate-x-1/2 w-[min(max(100%,1000px),150dvh)] pointer-events-none"
+        className="absolute inset-0 pointer-events-none flex flex-col justify-end items-center "
         style={{ clipPath: "inset(100% 0% 0% 0%)" }}
       >
-        <img src="/images/hero-girls.png" alt="The October Glory team" className="h-auto" />
+        <img src="/images/hero-girls.png" alt="The October Glory team" className="h-[90%]" />
       </div>
 
       {/* Light fade so the launch copy reads cleanly over the photo. */}
@@ -101,7 +101,7 @@ export default function LaunchHero() {
         </div>
 
         {/* Live countdown */}
-        <div
+        {/* <div
           ref={countRef}
           className="flex items-stretch justify-center gap-[clamp(6px,3.57px_+_0.648vw,16px)] mt-[clamp(12px,9.09px_+_0.777vw,24px)]"
           aria-live="polite"
@@ -118,7 +118,7 @@ export default function LaunchHero() {
               {i < UNITS.length - 1 && <span className="valturin text-[length:clamp(20px,15.15px_+_1.295vw,40px)] text-[#9C6D51]">:</span>}
             </div>
           ))}
-        </div>
+        </div> */}
 
         <div
           ref={ctaRef}
@@ -128,7 +128,7 @@ export default function LaunchHero() {
           <button
             type="button"
             onClick={() => scrollToId("story")}
-            className="gotham text-[length:clamp(15px,14.27px_+_0.194vw,18px)] text-black underline underline-offset-4 hover:text-[#9C6D51] transition-colors cursor-pointer"
+            className="gotham text-[length:clamp(15px,14.27px_+_0.194vw,18px)] text-[#000] underline underline-offset-4 hover:text-[#9C6D51] transition-colors cursor-pointer"
           >
             Discover October Glory
           </button>

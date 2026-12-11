@@ -200,7 +200,7 @@ export default function ServicesExplorer({ activeSlug, onChange }: Props) {
                   <Link
                     href={s.slug ? `${BOOK_HREF}?service=${s.slug}` : BOOK_HREF}
                     aria-label={`Book ${s.name}`}
-                    className="w-10 h-10 shrink-0 rounded-full border border-black/30 flex items-center justify-center text-black transition-all duration-300 hover:bg-black hover:text-white group-hover:border-black -rotate-45 group-hover:rotate-0 lg:mr-3"
+                    className="w-10 h-10 shrink-0 rounded-full border border-black/30 flex items-center justify-center text-[#000] transition-all duration-300 hover:bg-black hover:text-white group-hover:border-black -rotate-45 group-hover:rotate-0 lg:mr-3"
                   >
                     →
                   </Link>

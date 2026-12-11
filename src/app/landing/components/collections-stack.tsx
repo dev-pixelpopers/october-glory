@@ -166,7 +166,7 @@ export default function CollectionsStack() {
                 </button>
                 <Link
                   href={getUnit(unit.slug) ? `/wigs/${unit.slug}` : "/shop"}
-                  className="gotham text-[14px] text-white underline underline-offset-4 hover:text-[#C0A062] transition-colors ml-1"
+                  className="gotham text-[14px] text-[#fff] underline underline-offset-4 hover:text-[#C0A062] transition-colors ml-1"
                 >
                   View the unit
                 </Link>

@@ -301,8 +301,8 @@ form textarea::Placeholder {
 /* ---  RESPONSIVE CSS --- */
 
 .og-letter {
-    line-height: 0.7 !important; 
-    translate: 0 0.1em !important;
+  line-height: 0.7 !important;
+  translate: 0 0.1em !important;
 }
 
 
@@ -398,9 +398,9 @@ form textarea::Placeholder {
 
   .collection-head {
     padding-left: 2%;
-}
+  }
 
-/* .shop-item-card {
+  /* .shop-item-card {
     width: 12vw;
 } */
 
@@ -456,11 +456,12 @@ form textarea::Placeholder {
 
   .welcome-content {
     padding-top: 2%;
-}
+  }
 
-.vid-div-1, .vid-div-4 {
+  .vid-div-1,
+  .vid-div-4 {
     padding-top: 6vh;
-}
+  }
 
 
 }
@@ -475,22 +476,25 @@ form textarea::Placeholder {
     line-height: 2;
     margin: 0;
     padding: 0;
-    padding-bottom:2%;
-}
+    padding-bottom: 2%;
+  }
 
-.guide-head-sec div {
+  .guide-head-sec div {
     margin: 0;
-}
+  }
 
-.perf-cta-div {flex-direction: row;}
+  .perf-cta-div {
+    flex-direction: row;
+  }
 
   .wom-des-lef-inner p {
     line-height: 2;
-}
+  }
 
-  .vid-div-1, .vid-div-4 {
+  .vid-div-1,
+  .vid-div-4 {
     padding-top: 8vh;
-}
+  }
 
   .hero-image-box {
     bottom: 0;
@@ -593,16 +597,16 @@ form textarea::Placeholder {
   .offer-img img {
     object-fit: contain;
     object-position: left;
-}
+  }
 
-.footer-main {
+  .footer-main {
     grid-template-columns: repeat(1, 1fr);
-    gap:20px;
+    gap: 20px;
   }
 
   .footer-main div {
     border: none;
-    padding:0;
+    padding: 0;
   }
 
   .foot-inner-label {
@@ -630,7 +634,7 @@ form textarea::Placeholder {
   img.site-logo {
     max-width: 100%;
     object-fit: contain;
-}
+  }
 
   .background-marquee {
     transform: translateY(13vh);
@@ -918,18 +922,18 @@ form textarea::Placeholder {
   }
 
   .comp-tab-head {
-  font-family: "Gotham", sans-serif;
-  line-height: 2;
-}
+    font-family: "Gotham", sans-serif;
+    line-height: 2;
+  }
 
-.comp-data {
-  display: flex;
-  flex-direction: column;
-}
+  .comp-data {
+    display: flex;
+    flex-direction: column;
+  }
 
-.comp-data-value {
-  font-size: 12px;
-}
+  .comp-data-value {
+    font-size: 12px;
+  }
 
 
 }
@@ -940,7 +944,7 @@ form textarea::Placeholder {
   .hero-image-box {
     height: 90dvh;
     bottom: 0%;
-}
+  }
 
   .fix-head {
     top: 4.4% !important;
@@ -1055,35 +1059,35 @@ form textarea::Placeholder {
     height: 70vh;
   }
 
-  .welcome-wrapper > div {
+  .welcome-wrapper>div {
     padding-inline: 2%;
-}
+  }
 
-.perf-let {
+  .perf-let {
     opacity: 0.2;
-}
+  }
 
-.foot-logo {
+  .foot-logo {
     width: 60%;
-}
+  }
 
-h1.andrea {
+  h1.andrea {
     font-size: 20px;
-}
+  }
 
-.comp-tab-head {
-  font-family: "Gotham", sans-serif;
-  line-height: 2;
-}
+  .comp-tab-head {
+    font-family: "Gotham", sans-serif;
+    line-height: 2;
+  }
 
-.comp-data {
-  display: flex;
-  flex-direction: column;
-}
+  .comp-data {
+    display: flex;
+    flex-direction: column;
+  }
 
-.comp-data-value {
-  font-size: 10px;
-}
+  .comp-data-value {
+    font-size: 10px;
+  }
 
 
 }

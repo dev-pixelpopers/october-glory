@@ -8,8 +8,8 @@ import { WIPE_OPEN, WIPE_X, fs } from "./shared";
 
 /**
  * Four headline numbers counted straight from the live catalog, so they stay
- * true as the salon adds services, packages and units in the dashboard. The
- * figures count up, scrubbed to the scroll, as the band comes into view.
+ * true as the salon adds services, packages and units in the dashboard. When
+ * the band comes into view the figures all count up together, once.
  */
 export default function StatsBand() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -37,14 +37,14 @@ export default function StatsBand() {
       const cells = gsap.utils.toArray<HTMLElement>(".stat-cell", sectionRef.current);
       gsap.set(cells, { y: 60, opacity: 0 });
 
+      // Not scrubbed: once the band is in view the whole thing plays through
+      // on its own, and every number counts up together.
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: sectionRef.current, start: "top 85%", end: "center 55%", scrub: 1 },
+        scrollTrigger: { trigger: sectionRef.current, start: "top 70%", once: true },
       });
-      tl.to(headRef.current, { clipPath: WIPE_OPEN, duration: 1 }).to(
-        cells,
-        { y: 0, opacity: 1, stagger: 0.15, duration: 1 },
-        "<0.3",
-      );
+      tl.to(headRef.current, { clipPath: WIPE_OPEN, duration: 0.9, ease: "power2.inOut" })
+        .to(cells, { y: 0, opacity: 1, stagger: 0.08, duration: 0.7, ease: "power2.out" }, "-=0.4")
+        .addLabel("count", "-=0.5");
 
       nums.forEach((el) => {
         const target = Number(el.dataset.value ?? 0);
@@ -53,13 +53,13 @@ export default function StatsBand() {
           counter,
           {
             v: target,
-            duration: 1.4,
-            ease: "power1.out",
+            duration: 1.8,
+            ease: "power2.out",
             onUpdate: () => {
               el.textContent = String(Math.round(counter.v)).padStart(2, "0");
             },
           },
-          "<0.05",
+          "count",
         );
       });
     },

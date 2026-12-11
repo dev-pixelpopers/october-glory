@@ -20,9 +20,9 @@ import FinalCountdown from "./final-countdown";
 import { scrollToId } from "./shared";
 
 /**
- * Client shell for the pre-launch landing page. It owns the two selections
- * that sections share: a card in "The Menu" rail opens its family in the
- * services explorer, or its collection in the packages showcase.
+ * Client shell for the pre-launch landing page. It owns the selections that
+ * sections share: a collection opened in "The Menu" jumps to it in the
+ * packages showcase; the services explorer keeps its own family selection.
  */
 export default function LandingPage() {
   const [serviceSlug, setServiceSlug] = useState<string | null>(null);
@@ -37,10 +37,6 @@ export default function LandingPage() {
         <Manifesto />
         <StatsBand />
         <CategoryRail
-          onPickServices={(slug) => {
-            setServiceSlug(slug);
-            scrollToId("services");
-          }}
           onPickPackages={(key) => {
             setCollection(key);
             scrollToId("packages");

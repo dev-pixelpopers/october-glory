@@ -23,16 +23,18 @@ export default function VisitBuilder() {
 
   const { data: categories } = useCategories();
   const { data: services, isLoading } = useServices();
-  const [family, setFamily] = useState<number | "all">("all");
+  // null = nothing clicked yet → the first family (e.g. Silk Press) is shown.
+  const [family, setFamily] = useState<number | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
 
   const families = useMemo(
     () => (categories ?? []).filter((c) => c.kind === "services" && services?.some((s) => s.category_id === c.id)),
     [categories, services],
   );
+  const activeFamily = family ?? families[0]?.id ?? null;
   const list = useMemo(
-    () => (services ?? []).filter((s) => family === "all" || s.category_id === family),
-    [services, family],
+    () => (services ?? []).filter((s) => s.category_id === activeFamily),
+    [services, activeFamily],
   );
   const chosen = useMemo(() => (services ?? []).filter((s) => picked.includes(s.id)), [services, picked]);
 
@@ -85,13 +87,14 @@ export default function VisitBuilder() {
         {/* Picker */}
         <div className="w-full lg:flex-1 min-w-0">
           <div className="flex flex-wrap gap-2 mb-[var(--space-24)]">
-            {[{ id: "all" as const, name: "All" }, ...families].map((f) => (
+            {families.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setFamily(f.id)}
-                className={`gotham text-[13px] rounded-full px-4 h-9 border transition-colors cursor-pointer ${
-                  family === f.id ? "bg-black text-white border-black" : "border-black/20 text-black/70 hover:border-black"
+                aria-pressed={activeFamily === f.id}
+                className={`gotham text-[14px] rounded-full px-5 h-10 border transition-colors cursor-pointer ${
+                  activeFamily === f.id ? "bg-black text-white border-black" : "border-black/20 text-black/70 hover:border-black"
                 }`}
               >
                 {f.name}
@@ -99,8 +102,12 @@ export default function VisitBuilder() {
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-[10px] max-h-[520px] overflow-y-auto pr-1">
-            {isLoading && Array.from({ length: 12 }).map((_, i) => <Shimmer key={i} className="h-14 w-[200px] bg-black/[0.06]" />)}
+          {/* Even cards that fill the row: 1 / 2 / 3 per row (flex, no grid). */}
+          <div className="flex flex-wrap gap-3 max-h-[600px] overflow-y-auto pr-1">
+            {isLoading &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <Shimmer key={i} className="h-[88px] basis-full sm:basis-[calc(50%-6px)] xl:basis-[calc(33.333%-8px)] bg-black/[0.06]" />
+              ))}
             {list.map((s) => {
               const on = picked.includes(s.id);
               return (
@@ -109,25 +116,25 @@ export default function VisitBuilder() {
                   type="button"
                   onClick={() => toggle(s.id)}
                   aria-pressed={on}
-                  className={`flex items-center gap-3 rounded-2xl border pl-2 pr-4 py-2 text-left transition-all duration-300 cursor-pointer ${
+                  className={`basis-full sm:basis-[calc(50%-6px)] xl:basis-[calc(33.333%-8px)] min-w-0 flex items-center gap-4 rounded-[20px] border p-3 pr-4 min-h-[88px] text-left transition-all duration-300 cursor-pointer ${
                     on ? "border-[#9C6D51] bg-[#9C6D51]/10" : "border-black/12 hover:border-black/40"
                   }`}
                 >
-                  <span className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-black/5">
+                  <span className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-black/5">
                     {s.image && <img src={s.image} alt="" className="object-cover" />}
                   </span>
-                  <span className="flex flex-col">
-                    <span className="gotham text-[14px] text-black leading-tight">{s.name}</span>
-                    <span className="gotham text-[12px] text-black/50">
+                  <span className="flex-1 min-w-0 flex flex-col gap-1">
+                    <span className="gotham text-[16px] text-black leading-snug">{s.name}</span>
+                    <span className="gotham text-[13px] text-black/55">
                       {servicePrice(s.current_price, s.price_by_consultation)} · {durationLabel(s.duration_minutes)}
                     </span>
                   </span>
                   <span
-                    className={`ml-1 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       on ? "bg-[#9C6D51] text-white" : "bg-black/5 text-black/60"
                     }`}
                   >
-                    {on ? <Check size={14} /> : <Plus size={14} />}
+                    {on ? <Check size={16} /> : <Plus size={16} />}
                   </span>
                 </button>
               );

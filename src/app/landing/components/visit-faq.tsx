@@ -128,7 +128,7 @@ export default function VisitFaq() {
                   aria-expanded={isOpen}
                   className="w-full flex items-center justify-between gap-6 py-[clamp(16px,13.09px_+_0.777vw,28px)] text-left cursor-pointer group"
                 >
-                  <span className="valturin text-black text-[length:clamp(19px,17.06px_+_0.518vw,27px)] leading-[1.2] group-hover:text-[#9C6D51] transition-colors">
+                  <span className="valturin text-[#000] text-[length:clamp(19px,17.06px_+_0.518vw,27px)] leading-[1.2] group-hover:text-[#9C6D51] transition-colors">
                     {f.q}
                   </span>
                   <span
