@@ -111,14 +111,14 @@ export default function CategoryRail({ onPickPackages }: Props) {
           aria-hidden="true"
           className="absolute left-0 bottom-[2dvh] valturin whitespace-nowrap text-[18vw] leading-none text-transparent pointer-events-none [-webkit-text-stroke:1px_rgba(192,160,98,0.14)]"
         >
-          Signature Collections · Signature Collections
+          Signature Packages · Signature Packages
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-[var(--space-16)] shrink-0">
           <div ref={headRef} style={{ clipPath: WIPE_X }}>
             <h2 className={`andrea ${fs.script} text-white leading-[1.8] -mb-[0.3em]`}>The Menu</h2>
             <h3 className={`valturin ${fs.accent} text-[#C0A062] ml-[clamp(30px,13.01px_+_4.53vw,100px)]`}>
-              Signature Collections
+              Signature Packages
             </h3>
           </div>
           <div className="flex flex-col gap-3 md:items-end">
@@ -196,9 +196,8 @@ function Panel({
       data-open={open}
       // Phones: closed panels are fixed 56px rows and the open one takes the rest.
       // Desktop: every panel shares the row, the open one 6× wider.
-      className={`group relative min-w-0 min-h-0 rounded-[20px] lg:rounded-[26px] overflow-hidden bg-[#2a2420] flex flex-col justify-end transition-[flex-grow,flex-basis] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${
-        open ? "grow-[6] basis-0 cursor-default" : "grow-0 shrink-0 basis-[56px] lg:grow lg:shrink lg:basis-0 cursor-pointer"
-      }`}
+      className={`group relative min-w-0 min-h-0 rounded-[20px] lg:rounded-[26px] overflow-hidden bg-[#2a2420] flex flex-col justify-end transition-[flex-grow,flex-basis] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${open ? "grow-[6] basis-0 cursor-default" : "grow-0 shrink-0 basis-[56px] lg:grow lg:shrink lg:basis-0 cursor-pointer"
+        }`}
     >
       {/* Photo fills the panel behind the copy — absolute by necessity. */}
       <img
@@ -206,26 +205,23 @@ function Panel({
         alt=""
         loading="lazy"
         decoding="async"
-        className={`absolute inset-0 object-cover transition-[transform,filter] duration-1000 ${
-          open ? "scale-100 grayscale-0" : "scale-110 grayscale-[60%] group-hover:grayscale-0"
-        }`}
+        className={`absolute inset-0 object-cover transition-[transform,filter] duration-1000 ${open ? "scale-100 grayscale-0" : "scale-110 grayscale-[60%] group-hover:grayscale-0"
+          }`}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/15" />
       {/* Side shade behind the copy column so it reads on bright photos too. */}
       <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
       {/* Extra tint while closed so the number and name read on any photo. */}
       <div
-        className={`absolute inset-0 bg-black/45 transition-opacity duration-700 ${
-          open ? "opacity-0" : "opacity-100 group-hover:opacity-60"
-        }`}
+        className={`absolute inset-0 bg-black/45 transition-opacity duration-700 ${open ? "opacity-0" : "opacity-100 group-hover:opacity-60"
+          }`}
       />
 
       {/* Closed state: number + name, vertical on desktop, a row on phones. */}
       <div
         aria-hidden={open}
-        className={`absolute inset-0 flex lg:flex-col items-center justify-between gap-3 px-5 lg:px-0 lg:py-7 transition-opacity duration-300 ${
-          open ? "opacity-0 pointer-events-none" : "opacity-100 delay-300"
-        }`}
+        className={`absolute inset-0 flex lg:flex-col items-center justify-between gap-3 px-5 lg:px-0 lg:py-7 transition-opacity duration-300 ${open ? "opacity-0 pointer-events-none" : "opacity-100 delay-300"
+          }`}
       >
         <span className="gotham text-[12px] tracking-[0.3em] text-[#C0A062]">{num}</span>
         <span className="valturin text-white text-[length:clamp(18px,16.06px_+_0.518vw,26px)] whitespace-nowrap lg:[writing-mode:vertical-rl] lg:rotate-180 flex-1 lg:flex-none text-left">
@@ -237,9 +233,8 @@ function Panel({
       {/* Open state: the full collection card. */}
       <div
         inert={!open}
-        className={`relative flex flex-col gap-[clamp(8px,6.06px_+_0.518vw,16px)] p-[clamp(18px,14.12px_+_1.036vw,34px)] transition-[opacity,translate] duration-500 ${
-          open ? "opacity-100 translate-y-0 delay-300" : "opacity-0 translate-y-6 pointer-events-none"
-        }`}
+        className={`relative flex flex-col gap-[clamp(8px,6.06px_+_0.518vw,16px)] p-[clamp(18px,14.12px_+_1.036vw,34px)] transition-[opacity,translate] duration-500 ${open ? "opacity-100 translate-y-0 delay-300" : "opacity-0 translate-y-6 pointer-events-none"
+          }`}
       >
         <div className="hidden sm:flex items-center gap-3">
           <span className="gotham text-[12px] tracking-[0.3em] text-[#C0A062]">
@@ -274,9 +269,8 @@ function Panel({
           {packages.slice(0, 3).map((p, k) => (
             <li
               key={p.id}
-              className={`flex items-center justify-between gap-4 py-2 border-b border-white/10 gotham text-[14px] ${
-                k === 2 ? "hidden sm:flex" : ""
-              }`}
+              className={`flex items-center justify-between gap-4 py-2 border-b border-white/10 gotham text-[14px] ${k === 2 ? "hidden sm:flex" : ""
+                }`}
             >
               <span className="text-white/85 truncate">{p.name}</span>
               <span className="text-white/60 tabular-nums shrink-0">{money(p.price)}</span>
