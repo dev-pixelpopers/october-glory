@@ -24,9 +24,11 @@ class AvailabilityService
      * @param  int[]  $serviceIds
      * @return Collection<int, array{start: string, end: string, worker_id: int, worker_name: string}>
      */
-    public function slots(CarbonImmutable $date, array $serviceIds, ?int $workerUserId = null): Collection
+    public function slots(CarbonImmutable $date, array $serviceIds, ?int $workerUserId = null, ?int $durationMinutes = null): Collection
     {
-        $duration = $this->totalDuration($serviceIds);
+        // $durationMinutes overrides the services' own length, e.g. for a
+        // free follow-up consultation (ConsultationService).
+        $duration = $durationMinutes ?? $this->totalDuration($serviceIds);
         if ($duration <= 0) {
             return collect();
         }

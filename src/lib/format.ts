@@ -33,6 +33,15 @@ export function servicePriceLabel(service: PricedService): string {
     : `$${parseFloat(service.current_price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
+/**
+ * Shown with every service booking: a short consultation is part of each
+ * visit, so Pro Consult is never added next to other services.
+ */
+export const SHORT_CONSULTATION_NOTE = "Short consultation included";
+
+/** The price label of a free follow-up consultation. */
+export const FREE_FOLLOW_UP_LABEL = "Free follow-up";
+
 /** Shown under a total that includes consultation-priced services. */
 export const CONSULTATION_NOTE =
   "Custom units are priced at your consultation — your stylist confirms the exact price before we begin.";

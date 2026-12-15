@@ -6,7 +6,14 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Plus, Check, Trash2 } from "lucide-react";
 import { useCategories, useServices } from "@/lib/api/hooks/catalog";
-import { CONSULTATION_NOTE, durationLabel, isBookable, money, servicePriceLabel } from "@/lib/format";
+import {
+  CONSULTATION_NOTE,
+  SHORT_CONSULTATION_NOTE,
+  durationLabel,
+  isBookable,
+  money,
+  servicePriceLabel,
+} from "@/lib/format";
 import { BOOK_HREF, Shimmer, WIPE_OPEN, WIPE_X, fs, useRefreshOnChange } from "./shared";
 
 /**
@@ -49,7 +56,19 @@ export default function VisitBuilder() {
 
   useRefreshOnChange(`${list.length}-${chosen.length}`);
 
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // Pro Consult is booked on its own: other services already include a short
+  // consultation. Adding a service drops a picked Pro Consult.
+  const consultationIds = useMemo(
+    () => new Set((services ?? []).filter((s) => s.is_consultation).map((s) => s.id)),
+    [services],
+  );
+  const hasServices = chosen.some((s) => !s.is_consultation);
+  const toggle = (id: number) =>
+    setPicked((p) => {
+      if (p.includes(id)) return p.filter((x) => x !== id);
+      if (consultationIds.has(id)) return hasServices ? p : [...p, id];
+      return [...p.filter((x) => !consultationIds.has(x)), id];
+    });
 
   // Roll the total to its new value instead of snapping.
   useGSAP(
@@ -114,8 +133,10 @@ export default function VisitBuilder() {
               ))}
             {list.map((s) => {
               const on = picked.includes(s.id);
+              // Pro Consult next to picked services: already included with them.
+              const includedAlready = s.is_consultation && hasServices;
               // No price set in the database: listed, but can't be added.
-              const available = isBookable(s);
+              const available = isBookable(s) && !includedAlready;
               return (
                 <button
                   key={s.id}
@@ -137,7 +158,9 @@ export default function VisitBuilder() {
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="gotham text-[16px] text-black leading-snug">{s.name}</span>
                     <span className="gotham text-[13px] text-black/55">
-                      {servicePriceLabel(s)} · {durationLabel(s.duration_minutes)}
+                      {includedAlready
+                        ? `${SHORT_CONSULTATION_NOTE} with your services`
+                        : `${servicePriceLabel(s)} · ${durationLabel(s.duration_minutes)}`}
                     </span>
                   </span>
                   {available && (
@@ -183,6 +206,13 @@ export default function VisitBuilder() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {hasServices && (
+            <div className="flex items-start justify-between gap-3 gotham text-[14px]">
+              <span className="text-[#C0A062]">{SHORT_CONSULTATION_NOTE}</span>
+              <span className="text-[#C0A062] whitespace-nowrap">Free</span>
+            </div>
           )}
 
           <div className="h-px bg-white/10" />

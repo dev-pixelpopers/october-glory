@@ -29,7 +29,7 @@ class Appointment extends Model
     ];
 
     protected $fillable = [
-        'booking_reference', 'client_id', 'package_id', 'worker_id', 'start_time', 'end_time',
+        'booking_reference', 'client_id', 'package_id', 'free_consultation_for_id', 'worker_id', 'start_time', 'end_time',
         'total_duration_minutes', 'subtotal_amount', 'member_discount_amount', 'loyalty_points_used',
         'discount_amount', 'total_amount', 'payment_method', 'payment_status',
         'status', 'notes',
@@ -57,6 +57,18 @@ class Appointment extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class, 'package_id');
+    }
+
+    /** For a free follow-up consultation: the service booking it came with. */
+    public function freeConsultationFor(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class, 'free_consultation_for_id');
+    }
+
+    /** The free follow-up consultations booked against this service booking. */
+    public function freeConsultations(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'free_consultation_for_id');
     }
 
     public function worker(): BelongsTo

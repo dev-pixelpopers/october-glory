@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePackages, useServices } from "@/lib/api/hooks/catalog";
+import { useConsultationQuote } from "@/lib/api/hooks/booking";
 import { isBookable } from "@/lib/format";
 import type {
   Appointment,
@@ -143,30 +144,46 @@ export default function BookingWizard({
     }
   }, [allServices, allPackages, effectiveServiceSlug, effectivePackageSlug]);
 
+  // Pro Consult on its own: free and short as the follow-up of an upcoming
+  // service booking, otherwise the paid consultation. The backend decides;
+  // the quote shows what it will charge.
+  const consultationOnly = !selectedPackage && services.length === 1 && services[0].is_consultation;
+  const { data: consultationQuote } = useConsultationQuote(true);
+  const quoted = consultationOnly && consultationQuote ? consultationQuote : null;
+
   const subtotal = useMemo(
     () =>
       selectedPackage
         ? parseFloat(selectedPackage.price || selectedPackage.current_price || "0")
-        : services.reduce((sum, s) => sum + parseFloat(s.current_price), 0),
-    [selectedPackage, services],
+        : quoted
+          ? parseFloat(quoted.price)
+          : services.reduce((sum, s) => sum + parseFloat(s.current_price), 0),
+    [selectedPackage, services, quoted],
   );
 
   const totalDuration = useMemo(
     () =>
       selectedPackage?.duration_minutes
         ? selectedPackage.duration_minutes
-        : services.reduce((sum, s) => sum + s.duration_minutes, 0),
-    [selectedPackage, services],
+        : quoted
+          ? quoted.duration_minutes
+          : services.reduce((sum, s) => sum + s.duration_minutes, 0),
+    [selectedPackage, services, quoted],
   );
 
   const toggleService = (service: Service) => {
     // Unpriced services are listed but can't be booked on their own.
     if (!isBookable(service)) return;
+    const selected = services.some((s) => s.id === service.id);
+    // Pro Consult is booked on its own: other services already include a
+    // short consultation, so it can't be added next to them.
+    if (!selected && service.is_consultation && services.some((s) => !s.is_consultation)) return;
     setSelectedPackage(null);
     setServices((prev) =>
       prev.some((s) => s.id === service.id)
         ? prev.filter((s) => s.id !== service.id)
-        : [...prev, service],
+        : // Adding a service drops a selected Pro Consult: it's included now.
+          [...prev.filter((s) => !s.is_consultation), service],
     );
     // Selection changes invalidate downstream choices.
     setWorker(null);
@@ -235,6 +252,7 @@ export default function BookingWizard({
         <StepServices
           selected={services}
           onToggle={toggleService}
+          consultationQuote={consultationQuote ?? null}
           selectedPackage={selectedPackage}
           onSelectPackage={selectPackage}
           defaultTab={selectedPackage || effectivePackageSlug ? "packages" : "services"}
@@ -274,6 +292,7 @@ export default function BookingWizard({
         <StepCheckout
           selectedPackage={selectedPackage}
           services={services}
+          consultationQuote={quoted}
           slot={slot}
           subtotal={subtotal}
           totalDuration={totalDuration}

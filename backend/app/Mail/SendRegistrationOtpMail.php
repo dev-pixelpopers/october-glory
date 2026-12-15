@@ -26,6 +26,6 @@ class SendRegistrationOtpMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.registration-otp');
+        return new Content(markdown: 'emails.registration-otp');
     }
 }

@@ -25,7 +25,8 @@ class BookingConfirmationMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.booking-confirmation');
+        // A markdown template (<x-mail::message>), so it renders as markdown.
+        return new Content(markdown: 'emails.booking-confirmation');
     }
 
     /** Attach a standards-compliant .ics calendar invite. */

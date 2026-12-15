@@ -41,8 +41,17 @@ class AppointmentResource extends JsonResource
                 'service_name' => $item->service?->name ?? 'Removed service',
                 'price_at_booking' => (string) $item->price_at_booking,
                 'price_by_consultation' => (bool) $item->service?->price_by_consultation,
+                'is_consultation' => (bool) $item->service?->is_consultation,
                 'duration_at_booking' => $item->duration_at_booking,
             ])),
+            // Every service visit (a package, or any service other than the
+            // consultation) comes with a short consultation at no charge.
+            'includes_short_consultation' => $this->whenLoaded('lineItems', fn () => $this->package_id !== null
+                || $this->lineItems->contains(fn ($item) => $item->service && ! $item->service->is_consultation)),
+            // A free follow-up consultation: the service booking it came with.
+            'free_consultation_for' => $this->free_consultation_for_id
+                ? $this->freeConsultationFor?->booking_reference
+                : null,
             'review' => new ReviewResource($this->whenLoaded('review')),
             'package_id' => $this->package_id,
             'package' => $this->whenLoaded('package', fn () => [

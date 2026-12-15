@@ -35,7 +35,7 @@ import {
 import ShoutoutSubmissionForm from "./shoutout-form";
 import { useSubmitReview } from "@/lib/api/hooks/reviews";
 import type { Appointment, Package, Product, User } from "@/lib/api/types";
-import { durationLabel, money, shortDate, timeLabel } from "@/lib/format";
+import { SHORT_CONSULTATION_NOTE, durationLabel, money, shortDate, timeLabel } from "@/lib/format";
 import DashboardShell, { buttonGhost, buttonGold, Card, inputClass, StatusBadge, type NavItem } from "../dashboard-shell";
 import { Modal } from "../admin/service-manager";
 import { Pagination } from "../admin/audit-log-viewer";
@@ -147,6 +147,14 @@ function AppointmentsPanel() {
                 <p className="gotham text-[var(--dash-text-muted)] text-[13px]">
                   with {a.worker?.name} · {a.booking_reference}
                 </p>
+                {a.includes_short_consultation && (
+                  <p className="gotham text-[#cda873] text-[13px] mt-0.5">{SHORT_CONSULTATION_NOTE}</p>
+                )}
+                {a.free_consultation_for && (
+                  <p className="gotham text-[#cda873] text-[13px] mt-0.5">
+                    Free follow-up · with booking {a.free_consultation_for}
+                  </p>
+                )}
               </div>
               <span className="gotham font-bold text-[#cda873] text-[16px]">{money(a.total_amount)}</span>
               <StatusBadge status={a.status} />

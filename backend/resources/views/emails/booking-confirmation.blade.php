@@ -9,8 +9,14 @@ Your appointment at **October Glory** is confirmed.
 
 ## Services
 @foreach ($appointment->lineItems as $item)
-- {{ $item->service?->name }} — {{ $item->service?->price_by_consultation ? 'Priced at consultation' : '$'.$item->price_at_booking }}
+- {{ $item->service?->name }} — {{ $item->service?->price_by_consultation ? 'Priced at consultation' : ($appointment->free_consultation_for_id ? 'Free' : '$'.$item->price_at_booking) }}
 @endforeach
+
+@if ($appointment->free_consultation_for_id)
+This is your free follow-up consultation, included with booking {{ $appointment->freeConsultationFor?->booking_reference }}.
+@elseif ($appointment->package_id !== null || $appointment->lineItems->contains(fn ($item) => $item->service && ! $item->service->is_consultation))
+Short consultation included.
+@endif
 
 @if ((float) $appointment->member_discount_amount > 0)
 Member discount: −${{ $appointment->member_discount_amount }}

@@ -121,6 +121,10 @@ class DatabaseSeeder extends Seeder
             $this->call(MenuPricesSeeder::class);
         }
 
+        // Pro Consult is the consultation service (see ConsultationService).
+        // Idempotent; on a fresh database the migration ran before it existed.
+        Service::query()->where('slug', 'pro-consult')->update(['is_consultation' => true]);
+
         // The three silk presses as packages, after the menu has priced their services.
         if (Setting::get(SilkPressPackagesSeeder::SETTING_KEY) !== SilkPressPackagesSeeder::VERSION) {
             $this->call(SilkPressPackagesSeeder::class);

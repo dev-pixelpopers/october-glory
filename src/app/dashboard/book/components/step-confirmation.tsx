@@ -6,6 +6,8 @@ import SetPasswordBanner from "@/app/components/salon/set-password-banner";
 import type { Appointment } from "@/lib/api/types";
 import {
   CONSULTATION_NOTE,
+  FREE_FOLLOW_UP_LABEL,
+  SHORT_CONSULTATION_NOTE,
   dateLabel,
   durationLabel,
   money,
@@ -96,11 +98,24 @@ export default function StepConfirmation({ appointment }: { appointment: Appoint
               <span className="gotham text-white/80 text-[16px]">{line.service_name}</span>
               {!appointment.package && (
                 <span className="gotham text-white text-[16px]">
-                  {servicePrice(line.price_at_booking, line.price_by_consultation)}
+                  {appointment.free_consultation_for
+                    ? FREE_FOLLOW_UP_LABEL
+                    : servicePrice(line.price_at_booking, line.price_by_consultation)}
                 </span>
               )}
             </div>
           ))}
+          {appointment.free_consultation_for && (
+            <p className="gotham text-[#cba660] text-[14px]">
+              Your free follow-up consultation, included with booking {appointment.free_consultation_for}.
+            </p>
+          )}
+          {appointment.includes_short_consultation && (
+            <div className="flex justify-between">
+              <span className="gotham text-[#cba660] text-[16px]">{SHORT_CONSULTATION_NOTE}</span>
+              <span className="gotham text-[#cba660] text-[16px]">Free</span>
+            </div>
+          )}
           {appointment.package && (
             <div className="flex justify-between border-t border-white/10 pt-2 mt-1">
               <span className="gotham text-white/60 text-[16px]">Package Subtotal</span>

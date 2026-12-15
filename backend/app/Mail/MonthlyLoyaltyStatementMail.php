@@ -27,6 +27,6 @@ class MonthlyLoyaltyStatementMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.monthly-loyalty-statement');
+        return new Content(markdown: 'emails.monthly-loyalty-statement');
     }
 }

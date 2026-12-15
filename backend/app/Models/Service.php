@@ -15,7 +15,7 @@ class Service extends Model
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'description', 'image', 'duration_minutes',
-        'price_by_consultation', 'is_active', 'archived_at', 'sort_order',
+        'price_by_consultation', 'is_consultation', 'is_active', 'archived_at', 'sort_order',
     ];
 
     protected static function booted(): void
@@ -36,6 +36,7 @@ class Service extends Model
         return [
             'duration_minutes' => 'integer',
             'price_by_consultation' => 'boolean',
+            'is_consultation' => 'boolean',
             'is_active' => 'boolean',
             'archived_at' => 'datetime',
             'sort_order' => 'integer',

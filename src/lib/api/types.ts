@@ -100,6 +100,11 @@ export interface Service {
    * priced by consultation: shown as unavailable, and can't be booked alone.
    */
   has_price: boolean;
+  /**
+   * The consultation service (Pro Consult). Booked on its own only: every
+   * other service visit already includes a short consultation.
+   */
+  is_consultation: boolean;
 }
 
 export interface ServicePriceHistoryEntry {
@@ -227,6 +232,8 @@ export interface AppointmentLineItem {
   service_name: string;
   price_at_booking: string;
   price_by_consultation: boolean;
+  /** The consultation service (Pro Consult). */
+  is_consultation: boolean;
   duration_at_booking: number;
 }
 
@@ -260,8 +267,25 @@ export interface Appointment {
   status: AppointmentStatus;
   notes: string | null;
   services: AppointmentLineItem[];
+  /** A service visit (package, or any non-consultation service): a short consultation comes with it. */
+  includes_short_consultation?: boolean;
+  /** A free follow-up consultation: the booking reference of the service booking it came with. */
+  free_consultation_for?: string | null;
   review?: Review | null;
   created_at: string;
+}
+
+/**
+ * What booking the consultation (Pro Consult) on its own costs the signed-in
+ * client now: free and short as the follow-up of an upcoming service booking,
+ * otherwise the paid consultation.
+ */
+export interface ConsultationQuote {
+  service_id: number | null;
+  free: boolean;
+  price: string;
+  duration_minutes: number;
+  for_booking: { booking_reference: string; start_time: string } | null;
 }
 
 export interface BookingPayload {

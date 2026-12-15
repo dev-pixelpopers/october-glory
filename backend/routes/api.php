@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\LoyaltyController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrderController;
@@ -66,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/appointments', [AppointmentController::class, 'index']);
     Route::post('/appointments', [AppointmentController::class, 'store']);
     Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel']);
+    Route::get('/consultation/quote', [ConsultationController::class, 'quote']);
 
     Route::get('/loyalty/balance', [LoyaltyController::class, 'balance']);
     Route::get('/loyalty/transactions', [LoyaltyController::class, 'transactions']);

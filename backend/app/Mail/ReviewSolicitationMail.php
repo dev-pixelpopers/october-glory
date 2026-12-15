@@ -22,8 +22,9 @@ class ReviewSolicitationMail extends Mailable
 
     public function content(): Content
     {
+        // A markdown template (<x-mail::message>), so it renders as markdown.
         return new Content(
-            view: 'emails.review-solicitation',
+            markdown: 'emails.review-solicitation',
             with: [
                 // One-click deep link into the client dashboard review form.
                 'reviewUrl' => rtrim(config('app.frontend_url', 'http://localhost:3000'), '/')

@@ -2,12 +2,22 @@
 
 import React, { useState } from "react";
 import { useCategories, usePackages, useServices } from "@/lib/api/hooks/catalog";
-import type { Package, Service } from "@/lib/api/types";
-import { durationLabel, isBookable, money, servicePriceLabel } from "@/lib/format";
+import type { ConsultationQuote, Package, Service } from "@/lib/api/types";
+import {
+  FREE_FOLLOW_UP_LABEL,
+  SHORT_CONSULTATION_NOTE,
+  durationLabel,
+  isBookable,
+  money,
+  servicePriceLabel,
+  shortDate,
+} from "@/lib/format";
 
 interface Props {
   selected: Service[];
   onToggle: (service: Service) => void;
+  /** The client's Pro Consult price on its own (free follow-up or paid). */
+  consultationQuote?: ConsultationQuote | null;
   selectedPackage?: Package | null;
   onSelectPackage?: (pkg: Package | null) => void;
   defaultTab?: "services" | "packages";
@@ -27,6 +37,7 @@ function collectionTitle(pkg: Package): string {
 export default function StepServices({
   selected,
   onToggle,
+  consultationQuote,
   selectedPackage,
   onSelectPackage,
   defaultTab = "services",
@@ -302,8 +313,24 @@ export default function StepServices({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {items.map((service) => {
                   const isSelected = !selectedPackage && selectedIds.has(service.id);
+                  // Pro Consult next to other services: they already include a
+                  // short consultation, so it isn't added.
+                  const includedAlready =
+                    service.is_consultation &&
+                    (!!selectedPackage || selected.some((s) => !s.is_consultation));
+                  // Pro Consult on its own as a free follow-up of an upcoming booking.
+                  const freeFollowUp = service.is_consultation && !includedAlready && !!consultationQuote?.free;
                   // No price set in the database: listed, but can't be booked.
-                  const available = isBookable(service);
+                  const available = isBookable(service) && !includedAlready;
+                  const priceText = includedAlready
+                    ? "Included"
+                    : freeFollowUp
+                      ? FREE_FOLLOW_UP_LABEL
+                      : servicePriceLabel(service);
+                  const minutes =
+                    freeFollowUp && consultationQuote
+                      ? consultationQuote.duration_minutes
+                      : service.duration_minutes;
                   return (
                     <button
                       key={service.id}
@@ -332,16 +359,29 @@ export default function StepServices({
                             </p>
                           )}
                           <p className="gotham text-white/50 text-[14px] mt-3">
-                            {durationLabel(service.duration_minutes)}
+                            {durationLabel(minutes)}
                           </p>
+                          {includedAlready && (
+                            <p className="gotham text-[#cba660] text-[14px] mt-2">
+                              {SHORT_CONSULTATION_NOTE} with your selected services.
+                            </p>
+                          )}
+                          {freeFollowUp && consultationQuote?.for_booking && (
+                            <p className="gotham text-[#cba660] text-[14px] mt-2">
+                              Free with your booking {consultationQuote.for_booking.booking_reference} on{" "}
+                              {shortDate(consultationQuote.for_booking.start_time)}.
+                            </p>
+                          )}
                         </div>
                         <div className="flex flex-col items-end gap-3 shrink-0">
                           <span
                             className={`gotham font-bold text-[#cda873] ${
-                              service.price_by_consultation || !available ? "text-[15px]" : "text-[20px]"
+                              service.price_by_consultation || !available || freeFollowUp
+                                ? "text-[15px]"
+                                : "text-[20px]"
                             }`}
                           >
-                            {servicePriceLabel(service)}
+                            {priceText}
                           </span>
                           <span
                             className={`flex items-center justify-center w-8 h-8 rounded-full border text-[15px] transition-colors ${

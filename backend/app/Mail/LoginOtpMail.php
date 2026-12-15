@@ -26,6 +26,6 @@ class LoginOtpMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.login-otp');
+        return new Content(markdown: 'emails.login-otp');
     }
 }

@@ -8,12 +8,15 @@ import { useMe } from "@/lib/api/hooks/auth";
 import type {
   Appointment,
   AvailabilitySlot,
+  ConsultationQuote,
   Package,
   PaymentMethod,
   Service,
 } from "@/lib/api/types";
 import {
   CONSULTATION_NOTE,
+  FREE_FOLLOW_UP_LABEL,
+  SHORT_CONSULTATION_NOTE,
   dateLabel,
   durationLabel,
   money,
@@ -24,6 +27,8 @@ import {
 interface Props {
   selectedPackage?: Package | null;
   services: Service[];
+  /** Set when booking Pro Consult on its own: what it costs this client. */
+  consultationQuote?: ConsultationQuote | null;
   slot: AvailabilitySlot;
   subtotal: number;
   totalDuration: number;
@@ -46,6 +51,7 @@ export default function StepCheckout(props: Props) {
 function CheckoutInner({
   selectedPackage,
   services,
+  consultationQuote,
   slot,
   subtotal,
   totalDuration,
@@ -150,6 +156,8 @@ function CheckoutInner({
               </div>
             )}
 
+            <p className="gotham text-[#cba660] text-[14px] mt-1">{SHORT_CONSULTATION_NOTE}.</p>
+
             <div className="flex justify-between border-t border-white/10 pt-3 mt-1">
               <span className="gotham text-white/60 text-[16px]">Package Subtotal</span>
               <span className="gotham text-white text-[16px]">{money(subtotal)}</span>
@@ -181,10 +189,26 @@ function CheckoutInner({
               <div key={s.id} className="flex justify-between">
                 <span className="gotham text-white/80 text-[16px]">{s.name}</span>
                 <span className="gotham text-white text-[16px]">
-                  {servicePrice(s.current_price, s.price_by_consultation)}
+                  {s.is_consultation && consultationQuote
+                    ? consultationQuote.free
+                      ? FREE_FOLLOW_UP_LABEL
+                      : money(consultationQuote.price)
+                    : servicePrice(s.current_price, s.price_by_consultation)}
                 </span>
               </div>
             ))}
+            {consultationQuote?.free && consultationQuote.for_booking && (
+              <p className="gotham text-[#cba660] text-[14px]">
+                Free follow-up consultation, included with your booking{" "}
+                {consultationQuote.for_booking.booking_reference}.
+              </p>
+            )}
+            {services.some((s) => !s.is_consultation) && (
+              <div className="flex justify-between">
+                <span className="gotham text-[#cba660] text-[16px]">{SHORT_CONSULTATION_NOTE}</span>
+                <span className="gotham text-[#cba660] text-[16px]">Free</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-white/10 pt-3">
               <span className="gotham text-white/60 text-[16px]">Subtotal</span>
               <span className="gotham text-white text-[16px]">{money(subtotal)}</span>

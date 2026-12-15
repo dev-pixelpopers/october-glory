@@ -21,6 +21,7 @@ class BookingService
         protected AvailabilityService $availability,
         protected LoyaltyService $loyalty,
         protected MembershipService $membership,
+        protected ConsultationService $consultation,
     ) {}
 
     /**
@@ -89,7 +90,18 @@ class BookingService
             }
         }
 
-        $duration = (int) $services->sum('duration_minutes');
+        // Pro Consult: never next to other services (they include a short
+        // consultation already); on its own it is either the paid consultation
+        // or, for a client with an upcoming service booking, that booking's
+        // one free short follow-up.
+        $this->consultation->assertNotCombined($serviceIds, $package !== null);
+        $followUp = $package === null && $this->consultation->isConsultationOnly($serviceIds)
+            ? $this->consultation->freeFollowUpFor($client)
+            : null;
+
+        $duration = $followUp
+            ? ConsultationService::FREE_FOLLOW_UP_MINUTES
+            : (int) $services->sum('duration_minutes');
         $end = $start->addMinutes($duration);
 
         if ($start->isPast()) {
@@ -103,8 +115,23 @@ class BookingService
 
         return DB::transaction(function () use (
             $client, $services, $package, $candidates, $start, $end, $duration,
-            $paymentMethod, $loyaltyPointsUsed, $notes,
+            $paymentMethod, $loyaltyPointsUsed, $notes, $followUp,
         ) {
+            // Lock the service booking so two requests can't both use its one
+            // free follow-up, then make sure it's still unused.
+            if ($followUp) {
+                $locked = Appointment::query()->whereKey($followUp->id)->lockForUpdate()->first();
+                $used = $locked?->freeConsultations()
+                    ->where('status', '!=', Appointment::STATUS_CANCELLED)
+                    ->exists();
+
+                if (! $locked || $used) {
+                    throw ValidationException::withMessages([
+                        'service_ids' => 'Your free follow-up consultation was just used. Please try again.',
+                    ]);
+                }
+            }
+
             $worker = $this->lockFreeWorker($candidates, $start, $end);
 
             if (! $worker) {
@@ -116,10 +143,13 @@ class BookingService
                 throw new SlotUnavailableException('The salon is fully booked for that window.');
             }
 
-            // If booked under a package, use the package price; otherwise sum individual services
-            $subtotal = $package !== null
-                ? (float) $package->currentPrice->price
-                : $services->sum(fn (Service $s) => (float) $s->currentPrice->price);
+            // If booked under a package, use the package price; otherwise sum
+            // individual services. A free follow-up consultation costs nothing.
+            $subtotal = match (true) {
+                $followUp !== null => 0.0,
+                $package !== null => (float) $package->currentPrice->price,
+                default => $services->sum(fn (Service $s) => (float) $s->currentPrice->price),
+            };
 
             // Members' discount comes off first; loyalty points then redeem
             // against what is left, so points never pay for the member saving.
@@ -133,6 +163,7 @@ class BookingService
                 'booking_reference' => $this->generateReference(),
                 'client_id' => $client->id,
                 'package_id' => $package?->id,
+                'free_consultation_for_id' => $followUp?->id,
                 'worker_id' => $worker->id,
                 'start_time' => $start,
                 'end_time' => $end,
@@ -152,8 +183,8 @@ class BookingService
             foreach ($services as $service) {
                 $appointment->lineItems()->create([
                     'service_id' => $service->id,
-                    'price_at_booking' => $service->currentPrice->price,
-                    'duration_at_booking' => $service->duration_minutes,
+                    'price_at_booking' => $followUp ? '0.00' : $service->currentPrice->price,
+                    'duration_at_booking' => $followUp ? $duration : $service->duration_minutes,
                 ]);
             }
 
@@ -167,7 +198,9 @@ class BookingService
                 );
             }
 
-            $reward = $this->loyalty->pointsPerBooking();
+            // A free follow-up consultation earns no points: it comes with a
+            // booking that already earned them.
+            $reward = $followUp ? 0 : $this->loyalty->pointsPerBooking();
             if ($reward > 0) {
                 $this->loyalty->record(
                     $client,

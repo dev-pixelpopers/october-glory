@@ -8,6 +8,7 @@ import type {
   AppointmentStatus,
   AvailabilitySlot,
   BookingPayload,
+  ConsultationQuote,
   Paginated,
 } from "../types";
 
@@ -37,6 +38,20 @@ export function useAvailability(
         .then((r) => r.data),
     enabled: !!date && (serviceIds.length > 0 || !!packageId),
     staleTime: 10_000,
+  });
+}
+
+/**
+ * The signed-in client's price and length for the consultation on its own:
+ * free and 10 min as an upcoming service booking's follow-up, else $50.
+ */
+export function useConsultationQuote(enabled: boolean) {
+  return useQuery({
+    queryKey: ["consultation-quote"],
+    queryFn: () => api.get<{ data: ConsultationQuote }>("/consultation/quote").then((r) => r.data),
+    enabled,
+    // Booking or cancelling changes it, so always re-check when it's shown.
+    staleTime: 0,
   });
 }
 
