@@ -24,10 +24,12 @@ export type ServiceTier = {
   href?: string;
   /** One-line positioning shown under the tier name. */
   tagline?: string;
-  /** The regular (non-member) price. The member price is derived from it — see pricing.ts. */
+  /**
+   * A live price label, set only by callers that build tiers from the API
+   * (e.g. the maintenance packages). Content files never set it: prices live
+   * in the database.
+   */
   price?: string;
-  /** Overrides the derived member price, when the salon has quoted one. */
-  memberPrice?: string;
   duration?: string;
   /** The "What you get" bullets. */
   includes: string[];
@@ -148,10 +150,11 @@ export type ServiceShopProduct = {
 /** A priced item in a service's menu grid — the salon's actual price list. */
 export type ServiceMenuItem = {
   name: string;
-  /** The regular (non-member) price. The member price is derived from it — see pricing.ts. */
+  /**
+   * The live price label, filled in from the API service. Content files never
+   * set it; a card without one looks its service's price up by `slug`.
+   */
   price?: string;
-  /** Overrides the derived member price, when the salon has quoted one. */
-  memberPrice?: string;
   image: string;
   /** Set when this item has a child page of its own. */
   href?: string;
@@ -202,10 +205,10 @@ export type ServiceDetail = {
   slug: string;
   /** Card label on the parent category page. */
   cardTitle: string;
-  /** Starting regular price, shown on the hero and the booking CTA. */
-  price?: string;
-  /** Overrides the derived member price, when the salon has quoted one. */
-  memberPrice?: string;
+  /*
+   * No price here: service prices live in the database only. The hero reads
+   * the live price of the API service with this page's `slug`.
+   */
 
   hero: {
     /** Large Andrea-Bellarosa script word. */
@@ -311,9 +314,7 @@ export type ServiceParent = ServiceDetail & {
  * parent's grid that links straight to booking. Writing the content later adds
  * the page without moving the entry or changing how the parent renders.
  */
-export type ServiceChild = Partial<
-  Omit<ServiceDetail, "slug" | "cardTitle" | "price" | "memberPrice">
-> & {
+export type ServiceChild = Partial<Omit<ServiceDetail, "slug" | "cardTitle">> & {
   slug: string;
   /** Card label wherever this service is listed. */
   cardTitle: string;
@@ -325,10 +326,6 @@ export type ServiceChild = Partial<
    * The first entry is canonical: it owns the URL.
    */
   parents: string[];
-  /** The regular (non-member) price. The member price is derived from it — see pricing.ts. */
-  price?: string;
-  /** Overrides the derived member price, when the salon has quoted one. */
-  memberPrice?: string;
 };
 
 /** A sub-service that has had its content written, and so has a page. */

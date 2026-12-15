@@ -110,8 +110,6 @@ export const childrenMenu = (parent: ServiceParent): ServiceMenu | undefined => 
     items: children.map((child) => ({
       slug: child.slug,
       name: child.cardTitle,
-      price: child.price,
-      memberPrice: child.memberPrice,
       image: child.cardImage,
       href: hasPage(child)
         ? `${parentRoot(child.parents[0])}/${child.slug}`
@@ -128,6 +126,5 @@ export const siblingCards = (parentSlug: string, slug: string) =>
       title: child.cardTitle,
       image: child.cardImage,
       href: servicePath(child),
-      price: child.price,
-      memberPrice: child.memberPrice,
+      slug: child.slug,
     }));

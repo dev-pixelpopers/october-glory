@@ -144,11 +144,7 @@ export default function ServiceHero({
           className="mt-[var(--space-40)] flex flex-col sm:flex-row items-center gap-[var(--space-24)]"
         >
           <div className="text-white">
-            <PriceTag
-              price={service.price}
-              memberPrice={service.memberPrice}
-              variant="block"
-            />
+            <PriceTag slug={service.slug} variant="block" />
           </div>
 
           <a

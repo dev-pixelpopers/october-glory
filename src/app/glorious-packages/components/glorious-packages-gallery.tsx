@@ -22,11 +22,12 @@ const FALLBACK_IMAGES = [
   "/images/GLORIOUS-PACKAGES-04.webp",
 ];
 
-const FALLBACK_SERVICES = [
-  { name: "GLORIOUS RODSET", slug: "glorious-rodset", price: "$230", image: FALLBACK_IMAGES[0] },
-  { name: "GLORIOUS SILK PRESS", slug: "glorious-silk-press", price: "$245", image: FALLBACK_IMAGES[1] },
-  { name: "GLORIOUS BOOST", slug: "glorious-boost", price: "$120", image: FALLBACK_IMAGES[2] },
-  { name: "WIG PREP", slug: "wig-prep", price: "$120", image: FALLBACK_IMAGES[3] },
+// Shown while the API loads. Names only: prices come from the database.
+const FALLBACK_SERVICES: { name: string; slug: string; price?: string; image: string }[] = [
+  { name: "GLORIOUS RODSET", slug: "glorious-rodset", image: FALLBACK_IMAGES[0] },
+  { name: "GLORIOUS SILK PRESS", slug: "glorious-silk-press", image: FALLBACK_IMAGES[1] },
+  { name: "GLORIOUS BOOST", slug: "glorious-boost", image: FALLBACK_IMAGES[2] },
+  { name: "WIG PREP", slug: "wig-prep", image: FALLBACK_IMAGES[3] },
 ];
 
 /** "230.00" -> "$230". */
@@ -152,9 +153,11 @@ export default function GloriousPackagesGallery() {
             </div>
 
               {/* Price Badge */}
-              <span className="absolute top-5 right-5 bg-[#ccb884] text-[#1B1B1B] gotham font-bold text-[14px] px-[var(--space-16)] py-2 rounded-full shadow-lg z-20">
-                {service.price}
-              </span>
+              {service.price && (
+                <span className="absolute top-5 right-5 bg-[#ccb884] text-[#1B1B1B] gotham font-bold text-[14px] px-[var(--space-16)] py-2 rounded-full shadow-lg z-20">
+                  {service.price}
+                </span>
+              )}
 
               {/* Hover Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-[var(--space-24)] z-10 pointer-events-none">
@@ -187,9 +190,11 @@ export default function GloriousPackagesGallery() {
                   <h3 className="valturin text-white text-[length:clamp(18px,15.94px_+_0.882vw,26px)]">
                     {service.name}
                   </h3>
-                  <span className="gotham text-[#ccb884] text-[16px] font-medium">
-                    {service.price}
-                  </span>
+                  {service.price && (
+                    <span className="gotham text-[#ccb884] text-[16px] font-medium">
+                      {service.price}
+                    </span>
+                  )}
                 </div>
               </div>
             </Link>

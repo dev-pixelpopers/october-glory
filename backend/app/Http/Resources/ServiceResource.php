@@ -24,6 +24,9 @@ class ServiceResource extends JsonResource
             // When true, current_price is 0.00 and the stylist quotes at consultation.
             'price_by_consultation' => (bool) $this->price_by_consultation,
             'current_price' => (string) ($this->currentPrice?->price ?? '0.00'),
+            // False when no price has been set (none in the ledger, or $0):
+            // the site shows the service as unavailable and booking refuses it.
+            'has_price' => $this->resource->hasPrice(),
         ];
     }
 }

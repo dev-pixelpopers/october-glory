@@ -81,6 +81,12 @@ class BookingService
             if (! $service->currentPrice) {
                 throw ValidationException::withMessages(['service_ids' => "\"{$service->name}\" has no active price."]);
             }
+
+            // Booked on its own, a service needs a real price. Inside a
+            // package the package's price is charged, so that's left alone.
+            if ($package === null && ! $service->hasPrice()) {
+                throw ValidationException::withMessages(['service_ids' => "\"{$service->name}\" is currently unavailable."]);
+            }
         }
 
         $duration = (int) $services->sum('duration_minutes');

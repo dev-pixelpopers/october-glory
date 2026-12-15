@@ -1,14 +1,14 @@
 /**
  * Member / non-member pricing.
  *
- * Every price in the service data is the REGULAR (non-member) price — the
- * figure on the salon's menu. Members pay MEMBER_DISCOUNT less, derived here
- * so there's one figure to maintain per service rather than two that can drift
- * apart.
+ * Service prices live in the database only (managed from the dashboard and
+ * served by the API); the site's content files carry none. Every price is the
+ * REGULAR (non-member) price. Members pay MEMBER_DISCOUNT less, derived here
+ * so there's one figure to maintain per service rather than two that can
+ * drift apart.
  *
  * MEMBER_DISCOUNT must match the backend's membership.discount_rate setting,
- * which is what booking actually charges (30% by default). Set `memberPrice`
- * on an individual service to override the calculation.
+ * which is what booking actually charges (30% by default).
  */
 
 /** Members' discount, as a fraction of the regular price. */
@@ -40,19 +40,11 @@ const format = (value: number): string =>
   })}`;
 
 /**
- * The regular price and its member counterpart.
- *
- * `override` wins when set, for services whose member price the salon has
- * actually quoted. Returns undefined when there's no price at all, so callers
- * can skip rendering the block entirely.
+ * The regular price and its member counterpart. Returns undefined when
+ * there's no price at all, so callers can skip rendering the block entirely.
  */
-export const servicePricing = (
-  price?: string,
-  override?: string
-): ServicePricing | undefined => {
+export const servicePricing = (price?: string): ServicePricing | undefined => {
   if (!price) return undefined;
-
-  if (override) return { member: override, nonMember: price };
 
   const value = parse(price);
   if (value === undefined) return { member: price, nonMember: price };

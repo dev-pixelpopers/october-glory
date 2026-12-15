@@ -11,7 +11,7 @@ import {
   type ServicePayload,
 } from "@/lib/api/hooks/catalog";
 import type { Service } from "@/lib/api/types";
-import { durationLabel, money, servicePrice, shortDate } from "@/lib/format";
+import { durationLabel, isBookable, money, servicePriceLabel, shortDate } from "@/lib/format";
 import ImageField from "./image-field";
 import { buttonGhost, buttonGold, Card, inputClass } from "../dashboard-shell";
 
@@ -61,8 +61,12 @@ export default function ServiceManager() {
                   </td>
                   <td className="gotham text-[var(--dash-text-muted)] text-[14px] pr-4">{s.category?.name ?? "—"}</td>
                   <td className="gotham text-[var(--dash-text-muted)] text-[14px] pr-4">{durationLabel(s.duration_minutes)}</td>
-                  <td className="gotham font-bold text-[#cda873] text-[15px] pr-4">
-                    {servicePrice(s.current_price, s.price_by_consultation)}
+                  <td
+                    className={`gotham font-bold text-[15px] pr-4 ${
+                      isBookable(s) ? "text-[#cda873]" : "text-red-400"
+                    }`}
+                  >
+                    {servicePriceLabel(s)}
                   </td>
                   <td className="pr-4">
                     <span className={`gotham text-[13px] ${s.is_active ? "text-green-500" : "text-[var(--dash-text-faint)]"}`}>

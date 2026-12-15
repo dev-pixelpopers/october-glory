@@ -35,7 +35,7 @@ class MenuPricesSeeder extends Seeder
     public const SETTING_KEY = 'catalog.menu_prices_version';
 
     /** Bump when the menu data below changes, so DatabaseSeeder applies it again. */
-    public const MENU_VERSION = '2026-10-29.2';
+    public const MENU_VERSION = '2026-12-16.1';
 
     /**
      * Site service slug => [price (null = by consultation), minutes, menu name
@@ -50,22 +50,27 @@ class MenuPricesSeeder extends Seeder
         'relaxer-touch-up' => ['200.00', 90, 'Relaxer Retouch'],
         'virgin-relaxer' => ['250.00', 90, 'Virgin Relaxer'],
         // Color, Chemical & Wigs — Wig Services
-        'wig-wash' => ['175.00', 45, 'Wig Wash'],
+        // Wig prices from octoberglory.salon (2026-12-16).
+        'wig-wash' => ['125.00', 45, 'Wig Wash'],
+        'wig-prep' => ['125.00', 60, null],
+        'wig-tighten' => ['250.00', 45, null],
         // The site's Wig Design & Consult page is this service.
         'wig-design-and-consult' => [null, 60, 'Classic Custom Unit'],
 
         // Service Menu — Natural Hair Styling
-        'silk-press' => ['155.00', 45, 'Classic Silk Press'],
+        // Silk Press price from octoberglory.salon (2026-12-16).
+        'silk-press' => ['100.00', 45, 'Classic Silk Press'],
         'flat-twist' => ['130.00', 60, 'Flat Twists or Two-Strand Twists'],
         // Same menu line as flat-twist: priced the same, keeps its own name.
         '2-strand-twist' => ['130.00', 60, null],
         'ponytail-and-updo' => ['200.00', 60, 'Styled Ponytail'],
         'wash-and-go' => ['80.00', 30, 'Wash & Go'],
         // Service Menu — Weaves
-        'full-weave-with-leave-out' => ['655.00', 120, 'Classic Sew-In with Leave-Out'],
-        'full-head-weave' => ['755.00', 150, 'Classic Closure Sew-In or Full Weave'],
-        // Service Menu — Add-Ons (added to a service, about 15 min each). $150 per track.
-        'single-track' => ['150.00', 15, 'Single Tracks'],
+        // Weave prices from octoberglory.salon (2026-12-16).
+        'full-weave-with-leave-out' => ['400.00', 120, 'Classic Sew-In with Leave-Out'],
+        'full-head-weave' => ['450.00', 150, 'Classic Closure Sew-In or Full Weave'],
+        // Service Menu — Add-Ons (added to a service, about 15 min each). $60 per track.
+        'single-track' => ['60.00', 15, 'Single Tracks'],
         'new-look-haircut' => ['150.00', 15, 'New Look Cut'],
     ];
 

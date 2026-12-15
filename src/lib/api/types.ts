@@ -95,6 +95,11 @@ export interface Service {
   current_price: string;
   /** Quoted at consultation (e.g. custom units); current_price is then 0.00. */
   price_by_consultation: boolean;
+  /**
+   * False when no price is set in the database (none, or $0) and it isn't
+   * priced by consultation: shown as unavailable, and can't be booked alone.
+   */
+  has_price: boolean;
 }
 
 export interface ServicePriceHistoryEntry {

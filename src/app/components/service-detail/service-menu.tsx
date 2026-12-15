@@ -7,14 +7,9 @@ import { useReveal } from "./use-reveal";
 import type { ServiceMenu, ServiceMenuItem } from "@/data/services/types";
 import type { Service } from "@/lib/api/types";
 import { useCategoryServices } from "@/lib/api/hooks/catalog";
+import { servicePriceLabel } from "@/lib/format";
 import { tone as palette, type Tone } from "./tone";
 import PriceTag from "./price-tag";
-
-/** "120.00" -> "$120"; consultation-priced services say so instead. */
-const priceText = (service: Service): string =>
-  service.price_by_consultation
-    ? "By consultation"
-    : `$${parseFloat(service.current_price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /**
  * Live menu items for a category, from the API. Each keeps the link and image
@@ -30,7 +25,7 @@ const liveItems = (services: Service[], category: string, fallback: ServiceMenuI
       return {
         slug: service.slug ?? undefined,
         name: service.name,
-        price: priceText(service),
+        price: servicePriceLabel(service),
         image: service.image ?? site?.image ?? "/images/salon-image.jpg",
         href: site?.href,
       };
@@ -42,7 +37,8 @@ const liveItems = (services: Service[], category: string, fallback: ServiceMenuI
  *
  * With `menu.category` set, the cards come from the backend (that category's
  * services, prices and images); the static items show while it loads or if
- * it can't be reached.
+ * it can't be reached. Static items carry no price of their own: each card's
+ * tag looks up its service's live price by slug.
  *
  * An item linking to a child page becomes a link to it; everything else goes
  * straight to booking.
@@ -137,7 +133,7 @@ export default function ServiceMenuGrid({
                   the CTA's h-5 (20px) plus the title's mb-2 (8px). On hover the
                   stack rides up and the CTA fades in where the gap used to be. */}
               <div className="absolute inset-x-0 bottom-0 flex flex-col p-[var(--space-24)] translate-y-[28px] group-hover:translate-y-0 transition-transform duration-500 ease-out motion-reduce:transition-none motion-reduce:translate-y-0">
-                <PriceTag price={item.price} memberPrice={item.memberPrice} />
+                <PriceTag price={item.price} slug={item.price ? undefined : item.slug} />
 
                 <h3 className="valturin text-white text-[length:clamp(20px,18.06px_+_0.518vw,28px)] leading-[1.2] mb-2">
                   {item.name}

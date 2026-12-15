@@ -33,8 +33,7 @@ export type PressPillar = {
 
 export type PressPackage = {
   name: string;
-  /** Unset until the salon confirms pricing. */
-  price?: string;
+  /* No price: the presses' prices come from their backend packages. */
   includes: string[];
   /** The full reset — drawn as the dark card. */
   featured?: boolean;
@@ -177,19 +176,16 @@ export const silkPressPage = {
     items: [
       {
         name: "The Classic Silk Press",
-        price: "$155",
         includes: ["Signature silk press"],
       },
       {
         name: "The Classic Silk Press+",
-        price: "$200",
         includes: ["Signature silk press", "Spa treatment"],
       },
       {
         name: "The Glorious Silk Press",
         badge: "The Full Reset",
         featured: true,
-        price: "$275",
         includes: ["Signature silk press", "Spa treatment", "Trim"],
       },
     ] as PressPackage[],

@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { servicePricing } from "@/data/services/pricing";
+import { useServicePrice } from "@/lib/api/hooks/catalog";
 
 /**
  * The member / non-member price pair.
@@ -7,17 +10,21 @@ import { servicePricing } from "@/data/services/pricing";
  * `badge` is the corner treatment used on service cards; `block` is the larger
  * inline treatment for heroes and tier cards. Both render nothing when the
  * service has no price, so callers don't need their own guard.
+ *
+ * Prices come from the database only. Pass `slug` to look the service up
+ * here, or `price` when the caller already holds the live API service.
  */
 export default function PriceTag({
+  slug,
   price,
-  memberPrice,
   variant = "badge",
 }: {
+  slug?: string;
   price?: string;
-  memberPrice?: string;
   variant?: "badge" | "block";
 }) {
-  const pricing = servicePricing(price, memberPrice);
+  const live = useServicePrice(slug);
+  const pricing = servicePricing(price ?? live);
   if (!pricing) return null;
 
   // Nothing to compare — e.g. "By consultation" — so one plain label.

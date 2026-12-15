@@ -16,7 +16,6 @@ export const serviceParents: ServiceParent[] = [
       "Sleek, smooth and salon-fresh — achieved with heat, tension and technique instead of chemicals.",
     slug: "silk-press",
     cardTitle: "Silk Press",
-    price: "$100",
     hero: {
       display: "Silk",
       script: "Press",

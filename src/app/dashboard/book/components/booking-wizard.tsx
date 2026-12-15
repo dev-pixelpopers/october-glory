@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePackages, useServices } from "@/lib/api/hooks/catalog";
+import { isBookable } from "@/lib/format";
 import type {
   Appointment,
   AvailabilitySlot,
@@ -114,7 +115,8 @@ export default function BookingWizard({
 
     // Priority 2: If ?service= is specified, try service match
     if (effectiveServiceSlug) {
-      const matchedSvc = findMatchingServices(effectiveServiceSlug);
+      // A service with no price set can't be booked, so a link to it selects nothing.
+      const matchedSvc = findMatchingServices(effectiveServiceSlug).filter(isBookable);
       if (matchedSvc.length > 0) {
         processedParamRef.current = targetParam;
         setSelectedPackage(null);
@@ -158,6 +160,8 @@ export default function BookingWizard({
   );
 
   const toggleService = (service: Service) => {
+    // Unpriced services are listed but can't be booked on their own.
+    if (!isBookable(service)) return;
     setSelectedPackage(null);
     setServices((prev) =>
       prev.some((s) => s.id === service.id)

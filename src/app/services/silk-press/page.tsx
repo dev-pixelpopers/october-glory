@@ -129,8 +129,6 @@ export default async function SilkPressPage() {
             items: styles.map((style) => ({
               slug: style.slug,
               name: style.cardTitle,
-              price: style.price,
-              memberPrice: style.memberPrice,
               image: style.cardImage,
               href: hasPage(style) ? servicePath(style) : undefined,
             })),

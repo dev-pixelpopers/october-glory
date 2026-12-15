@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Plus, Check, Trash2 } from "lucide-react";
 import { useCategories, useServices } from "@/lib/api/hooks/catalog";
-import { CONSULTATION_NOTE, durationLabel, money, servicePrice } from "@/lib/format";
+import { CONSULTATION_NOTE, durationLabel, isBookable, money, servicePriceLabel } from "@/lib/format";
 import { BOOK_HREF, Shimmer, WIPE_OPEN, WIPE_X, fs, useRefreshOnChange } from "./shared";
 
 /**
@@ -36,7 +36,11 @@ export default function VisitBuilder() {
     () => (services ?? []).filter((s) => s.category_id === activeFamily),
     [services, activeFamily],
   );
-  const chosen = useMemo(() => (services ?? []).filter((s) => picked.includes(s.id)), [services, picked]);
+  // Only bookable services count, even if one lost its price after being picked.
+  const chosen = useMemo(
+    () => (services ?? []).filter((s) => picked.includes(s.id) && isBookable(s)),
+    [services, picked],
+  );
 
   const total = chosen.reduce((sum, s) => sum + (s.price_by_consultation ? 0 : parseFloat(s.current_price)), 0);
   const minutes = chosen.reduce((sum, s) => sum + s.duration_minutes, 0);
@@ -110,14 +114,21 @@ export default function VisitBuilder() {
               ))}
             {list.map((s) => {
               const on = picked.includes(s.id);
+              // No price set in the database: listed, but can't be added.
+              const available = isBookable(s);
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => toggle(s.id)}
+                  disabled={!available}
                   aria-pressed={on}
-                  className={`basis-full sm:basis-[calc(50%-6px)] xl:basis-[calc(33.333%-8px)] min-w-0 flex items-center gap-4 rounded-[20px] border p-3 pr-4 min-h-[88px] text-left transition-all duration-300 cursor-pointer ${
-                    on ? "border-[#9C6D51] bg-[#9C6D51]/10" : "border-black/12 hover:border-black/40"
+                  className={`basis-full sm:basis-[calc(50%-6px)] xl:basis-[calc(33.333%-8px)] min-w-0 flex items-center gap-4 rounded-[20px] border p-3 pr-4 min-h-[88px] text-left transition-all duration-300 ${
+                    !available
+                      ? "border-black/8 opacity-50 cursor-not-allowed"
+                      : on
+                        ? "border-[#9C6D51] bg-[#9C6D51]/10 cursor-pointer"
+                        : "border-black/12 hover:border-black/40 cursor-pointer"
                   }`}
                 >
                   <span className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-black/5">
@@ -126,16 +137,18 @@ export default function VisitBuilder() {
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="gotham text-[16px] text-black leading-snug">{s.name}</span>
                     <span className="gotham text-[13px] text-black/55">
-                      {servicePrice(s.current_price, s.price_by_consultation)} · {durationLabel(s.duration_minutes)}
+                      {servicePriceLabel(s)} · {durationLabel(s.duration_minutes)}
                     </span>
                   </span>
-                  <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                      on ? "bg-[#9C6D51] text-white" : "bg-black/5 text-black/60"
-                    }`}
-                  >
-                    {on ? <Check size={16} /> : <Plus size={16} />}
-                  </span>
+                  {available && (
+                    <span
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                        on ? "bg-[#9C6D51] text-white" : "bg-black/5 text-black/60"
+                      }`}
+                    >
+                      {on ? <Check size={16} /> : <Plus size={16} />}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -166,7 +179,7 @@ export default function VisitBuilder() {
               {chosen.map((s) => (
                 <li key={s.id} className="landing-fade-in flex items-start justify-between gap-3 gotham text-[14px]">
                   <span className="text-white/85">{s.name}</span>
-                  <span className="text-white/60 whitespace-nowrap">{servicePrice(s.current_price, s.price_by_consultation)}</span>
+                  <span className="text-white/60 whitespace-nowrap">{servicePriceLabel(s)}</span>
                 </li>
               ))}
             </ul>

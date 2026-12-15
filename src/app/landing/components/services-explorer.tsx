@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { Search, Clock, X } from "lucide-react";
 import { useCategories, useServices } from "@/lib/api/hooks/catalog";
 import type { Service } from "@/lib/api/types";
-import { durationLabel, servicePrice } from "@/lib/format";
+import { durationLabel, isBookable, servicePriceLabel } from "@/lib/format";
 import { BOOK_HREF, Shimmer, WIPE_OPEN, WIPE_X, fs, useRefreshOnChange } from "./shared";
 
 type Props = {
@@ -193,17 +193,26 @@ export default function ServicesExplorer({ activeSlug, onChange }: Props) {
                         {q && s.category ? ` · ${s.category.name}` : ""}
                       </span>
                     </div>
-                    <span className="gotham text-black text-[length:clamp(15px,14.27px_+_0.194vw,18px)] whitespace-nowrap">
-                      {servicePrice(s.current_price, s.price_by_consultation)}
+                    <span
+                      className={`gotham text-[length:clamp(15px,14.27px_+_0.194vw,18px)] whitespace-nowrap ${
+                        isBookable(s) ? "text-black" : "text-black/45 italic"
+                      }`}
+                    >
+                      {servicePriceLabel(s)}
                     </span>
                   </div>
-                  <Link
-                    href={s.slug ? `${BOOK_HREF}?service=${s.slug}` : BOOK_HREF}
-                    aria-label={`Book ${s.name}`}
-                    className="w-10 h-10 shrink-0 rounded-full border border-black/30 flex items-center justify-center text-[#000] transition-all duration-300 hover:bg-black hover:text-white group-hover:border-black -rotate-45 group-hover:rotate-0 lg:mr-3"
-                  >
-                    →
-                  </Link>
+                  {isBookable(s) ? (
+                    <Link
+                      href={s.slug ? `${BOOK_HREF}?service=${s.slug}` : BOOK_HREF}
+                      aria-label={`Book ${s.name}`}
+                      className="w-10 h-10 shrink-0 rounded-full border border-black/30 flex items-center justify-center text-[#000] transition-all duration-300 hover:bg-black hover:text-white group-hover:border-black -rotate-45 group-hover:rotate-0 lg:mr-3"
+                    >
+                      →
+                    </Link>
+                  ) : (
+                    // Keeps the row aligned with its bookable neighbours.
+                    <span aria-hidden="true" className="w-10 h-10 shrink-0 lg:mr-3" />
+                  )}
                 </div>
               </li>
             ))}

@@ -10,10 +10,11 @@ function priceLabel(price: string): string {
 }
 
 // Shown until the API responds, so the block is never empty on first paint.
-const FALLBACK = [
-  { name: "The Glorious Wig Package", price: "$200" },
-  { name: "The Signature Wig Package", price: "$150" },
-  { name: "The Introductory Wig Package", price: "$120" },
+// Names only: prices come from the database, never from this file.
+const FALLBACK: { name: string; price?: string }[] = [
+  { name: "The Glorious Wig Package" },
+  { name: "The Signature Wig Package" },
+  { name: "The Introductory Wig Package" },
 ];
 
 /**
@@ -35,7 +36,8 @@ export default function MaintenancePriceList() {
           key={item.name}
           className="gotham text-[length:var(--fs-body)] leading-[1.8] text-gray-300 font-light"
         >
-          {item.name}&nbsp;&nbsp;-&nbsp;&nbsp;{item.price}
+          {item.name}
+          {item.price && <>&nbsp;&nbsp;-&nbsp;&nbsp;{item.price}</>}
         </p>
       ))}
     </div>

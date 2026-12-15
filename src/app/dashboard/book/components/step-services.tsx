@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useCategories, usePackages, useServices } from "@/lib/api/hooks/catalog";
 import type { Package, Service } from "@/lib/api/types";
-import { durationLabel, money, servicePrice } from "@/lib/format";
+import { durationLabel, isBookable, money, servicePriceLabel } from "@/lib/format";
 
 interface Props {
   selected: Service[];
@@ -302,14 +302,19 @@ export default function StepServices({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {items.map((service) => {
                   const isSelected = !selectedPackage && selectedIds.has(service.id);
+                  // No price set in the database: listed, but can't be booked.
+                  const available = isBookable(service);
                   return (
                     <button
                       key={service.id}
                       onClick={() => onToggle(service)}
-                      className={`text-left rounded-[22px] border px-7 py-6 transition-all duration-300 cursor-pointer ${
-                        isSelected
-                          ? "border-[#cba660] bg-[#cba660]/10"
-                          : "border-white/15 bg-[#1d1d1d] hover:border-white/40"
+                      disabled={!available}
+                      className={`text-left rounded-[22px] border px-7 py-6 transition-all duration-300 ${
+                        !available
+                          ? "border-white/10 bg-[#1d1d1d] opacity-50 cursor-not-allowed"
+                          : isSelected
+                            ? "border-[#cba660] bg-[#cba660]/10 cursor-pointer"
+                            : "border-white/15 bg-[#1d1d1d] hover:border-white/40 cursor-pointer"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-4">
@@ -333,10 +338,10 @@ export default function StepServices({
                         <div className="flex flex-col items-end gap-3 shrink-0">
                           <span
                             className={`gotham font-bold text-[#cda873] ${
-                              service.price_by_consultation ? "text-[15px]" : "text-[20px]"
+                              service.price_by_consultation || !available ? "text-[15px]" : "text-[20px]"
                             }`}
                           >
-                            {servicePrice(service.current_price, service.price_by_consultation)}
+                            {servicePriceLabel(service)}
                           </span>
                           <span
                             className={`flex items-center justify-center w-8 h-8 rounded-full border text-[15px] transition-colors ${
@@ -345,7 +350,7 @@ export default function StepServices({
                                 : "border-white/30 text-white/40"
                             }`}
                           >
-                            {isSelected ? "✓" : "+"}
+                            {isSelected ? "✓" : available ? "+" : "–"}
                           </span>
                         </div>
                       </div>

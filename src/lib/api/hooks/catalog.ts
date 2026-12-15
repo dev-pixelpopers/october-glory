@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
+import { servicePriceLabel } from "@/lib/format";
 import type {
   Package,
   PackagePriceHistoryEntry,
@@ -71,6 +72,20 @@ export function useServices(categoryId?: number) {
         .get<{ data: Service[] }>("/services", { params: { category_id: categoryId } })
         .then((r) => r.data),
   });
+}
+
+/**
+ * One service's live price label ("$120", or "By consultation"), by slug.
+ *
+ * The database is the only source of service prices: the site's content files
+ * carry none. Reads the shared all-services query, so a page full of prices
+ * makes one request. Undefined while loading, or for a slug with no service.
+ */
+export function useServicePrice(slug: string | undefined): string | undefined {
+  const { data: services } = useServices();
+  if (!slug || !services) return undefined;
+  const service = services.find((s) => s.slug === slug);
+  return service ? servicePriceLabel(service) : undefined;
 }
 
 /** One site page's live services, by its category slug (the /services/<slug> URL). */

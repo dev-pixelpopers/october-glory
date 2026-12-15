@@ -10,11 +10,12 @@ function priceLabel(price: string): string {
 }
 
 // Shown until the API responds, so the block is never empty on first paint.
-const FALLBACK = [
-  { name: "Bride Trial Appointment", price: "$200" },
-  { name: "Bridesmaid's Trial Appointment", price: "$150" },
-  { name: "Full Day", price: "$2,400" },
-  { name: "Half Day", price: "$1,200" },
+// Names only: prices come from the database, never from this file.
+const FALLBACK: { name: string; price?: string }[] = [
+  { name: "Bride Trial Appointment" },
+  { name: "Bridesmaid's Trial Appointment" },
+  { name: "Full Day" },
+  { name: "Half Day" },
 ];
 
 /**
@@ -36,7 +37,8 @@ export default function BridalPriceList() {
           key={item.name}
           className="gotham text-[length:var(--fs-body)] leading-[1.8] text-gray-300 font-light"
         >
-          {item.name}&nbsp;&nbsp;-&nbsp;&nbsp;{item.price}
+          {item.name}
+          {item.price && <>&nbsp;&nbsp;-&nbsp;&nbsp;{item.price}</>}
         </p>
       ))}
     </div>

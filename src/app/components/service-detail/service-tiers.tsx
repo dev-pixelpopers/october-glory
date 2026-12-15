@@ -155,7 +155,6 @@ export default function ServiceTiers({
               <div className="flex flex-wrap items-center gap-3 mb-[var(--space-28)]">
                 <PriceTag
                   price={tier.price}
-                  memberPrice={tier.memberPrice}
                   variant="block"
                 />
                 {tier.duration && (

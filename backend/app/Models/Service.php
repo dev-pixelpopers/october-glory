@@ -58,6 +58,20 @@ class Service extends Model
         return $this->hasOne(ServicePriceHistory::class)->whereNull('effective_until');
     }
 
+    /**
+     * Whether the service can be shown with a price and booked on its own:
+     * priced by consultation, or with an active price above $0. A service with
+     * no price set (none in the ledger, or $0) is shown as unavailable.
+     */
+    public function hasPrice(): bool
+    {
+        if ($this->price_by_consultation) {
+            return true;
+        }
+
+        return $this->currentPrice !== null && bccomp((string) $this->currentPrice->price, '0', 2) === 1;
+    }
+
     public function workers(): BelongsToMany
     {
         return $this->belongsToMany(WorkerProfile::class, 'worker_services');
