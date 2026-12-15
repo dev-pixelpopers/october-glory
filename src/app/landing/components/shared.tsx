@@ -16,8 +16,8 @@ if (typeof window !== "undefined") {
  * The salon's weekday hours start at 10am (see the footer), so the doors
  * open with the first appointment slot of the day.
  */
-export const LAUNCH_DATE = new Date("2027-01-19T10:00:00-05:00");
-export const LAUNCH_LABEL = "19 · 01 · 2027";
+export const LAUNCH_DATE = new Date("2027-02-01T10:00:00-05:00");
+export const LAUNCH_LABEL = "01 · 02 · 2027";
 
 export const BOOK_HREF = "/dashboard/book";
 export const INSTAGRAM_HREF = "https://www.instagram.com/october_glory/";
