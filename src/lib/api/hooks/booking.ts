@@ -85,7 +85,10 @@ export function useUpdateAppointmentStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: number; status: AppointmentStatus }) =>
       api.patch<{ data: Appointment }>(`/appointments/${id}/status`, { status }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["appointments"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["appointments"] });
+      qc.invalidateQueries({ queryKey: ["clients"] }); // no-show counts
+    },
   });
 }
 

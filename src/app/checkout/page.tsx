@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/cart-context";
 import { useMe } from "@/lib/api/hooks/auth";
 import { useCreateOrderMutation } from "@/lib/api/hooks/ecommerce";
 import { showToast } from "@/app/components/salon/toast";
+import SquareCardField, { type SquareCardFieldHandle } from "@/app/components/payments/square-card-field";
+import { splitName } from "@/lib/payments/square";
 import {
   AlertCircle,
   ArrowLeft,
@@ -55,10 +57,9 @@ export default function CheckoutPage() {
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("card");
   const [notes, setNotes] = useState("");
 
-  // Card details
-  const [cardNumber, setCardNumber] = useState("•••• •••• •••• 4242");
-  const [cardExpiry, setCardExpiry] = useState("12/28");
-  const [cardCvc, setCardCvc] = useState("888");
+  // Square-hosted card form (card data never touches our code)
+  const cardRef = useRef<SquareCardFieldHandle>(null);
+  const [cardReady, setCardReady] = useState(false);
 
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,7 +113,40 @@ export default function CheckoutPage() {
         return;
       }
 
-      // 2. Submit order to backend
+      // 2. Tokenize the card with Square (runs 3-D Secure if the bank asks)
+      let paymentToken: string | undefined;
+      if (paymentOption === "card") {
+        if (!cardRef.current || !cardReady) {
+          setValidationError("The secure card form is still loading. Please wait a moment.");
+          setIsSubmitting(false);
+          return;
+        }
+        try {
+          paymentToken = await cardRef.current.tokenize({
+            amount: finalTotal.toFixed(2),
+            billingContact: {
+              ...splitName(customerName),
+              email: customerEmail.trim(),
+              phone: customerPhone.trim(),
+              ...(deliveryMethod !== "pickup"
+                ? {
+                    addressLines: [addressLine1, addressLine2].filter((l) => l.trim()),
+                    city,
+                    state,
+                    postalCode,
+                    countryCode: "US",
+                  }
+                : { countryCode: "US" }),
+            },
+          });
+        } catch (err) {
+          setValidationError(err instanceof Error ? err.message : "Please check your card details.");
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      // 3. Submit order to backend — the API charges the card for its own total
       const payload = {
         items: items.map((i) => ({
           product_id: i.product.id,
@@ -131,12 +165,13 @@ export default function CheckoutPage() {
         shipping_country: country,
         shipping_method: deliveryMethod,
         payment_method: paymentOption,
+        payment_token: paymentToken,
         notes: notes.trim() || undefined,
       };
 
       const res = await createOrderMutation.mutateAsync(payload);
 
-      // 3. Clear cart and redirect to order success
+      // 4. Clear cart and redirect to order success
       clearCart();
       showToast("Order placed successfully!", "success");
       router.push(`/checkout/success?order_number=${encodeURIComponent(res.order.order_number)}`);
@@ -495,42 +530,8 @@ export default function CheckoutPage() {
                 </div>
 
                 {paymentOption === "card" && (
-                  <div className="bg-[#171717] border border-white/5 rounded-xl p-4 space-y-3 text-xs gotham mt-3">
-                    <div>
-                      <label className="block text-gray-400 mb-1 text-[11px] uppercase tracking-wider">
-                        Card Number
-                      </label>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        className="w-full bg-[#1f1f1f] border border-white/10 rounded px-3 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-[#c0a062]"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-gray-400 mb-1 text-[11px] uppercase tracking-wider">
-                          Expires
-                        </label>
-                        <input
-                          type="text"
-                          value={cardExpiry}
-                          onChange={(e) => setCardExpiry(e.target.value)}
-                          className="w-full bg-[#1f1f1f] border border-white/10 rounded px-3 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-[#c0a062]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-gray-400 mb-1 text-[11px] uppercase tracking-wider">
-                          CVC / CVV
-                        </label>
-                        <input
-                          type="password"
-                          value={cardCvc}
-                          onChange={(e) => setCardCvc(e.target.value)}
-                          className="w-full bg-[#1f1f1f] border border-white/10 rounded px-3 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-[#c0a062]"
-                        />
-                      </div>
-                    </div>
+                  <div className="bg-[#171717] border border-white/5 rounded-xl p-4 mt-3">
+                    <SquareCardField ref={cardRef} onReadyChange={setCardReady} />
                   </div>
                 )}
 
@@ -612,7 +613,7 @@ export default function CheckoutPage() {
                 {/* Place Order CTA Button */}
                 <button
                   type="submit"
-                  disabled={isSubmitting || isValidating}
+                  disabled={isSubmitting || isValidating || (paymentOption === "card" && !cardReady)}
                   className="w-full bg-[#c0a062] hover:bg-[#a6884f] text-black font-semibold text-xs uppercase tracking-widest py-4 px-6 rounded-sm transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-xl disabled:opacity-50"
                 >
                   {isSubmitting || isValidating ? (

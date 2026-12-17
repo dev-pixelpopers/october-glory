@@ -7,12 +7,11 @@ import { useWorkerMetrics } from "@/lib/api/hooks/reviews";
 import type { Appointment, AppointmentStatus, User } from "@/lib/api/types";
 import { durationLabel, shortDate, timeLabel, toDateKey } from "@/lib/format";
 import DashboardShell, { Card, StatusBadge } from "../dashboard-shell";
+import { NoShowButton, noShowRowClass, useNow } from "../no-show";
 
+// No-show is offered separately (NoShowButton): it needs a confirm step and a passed start time.
 const NEXT_ACTIONS: Partial<Record<AppointmentStatus, { to: AppointmentStatus; label: string }[]>> = {
-  scheduled: [
-    { to: "checked_in", label: "Check In" },
-    { to: "no_show", label: "No-Show" },
-  ],
+  scheduled: [{ to: "checked_in", label: "Check In" }],
   checked_in: [{ to: "in_progress", label: "Start Session" }],
   in_progress: [{ to: "completed", label: "Complete" }],
 };
@@ -42,6 +41,7 @@ function ScheduleView() {
   const [mode, setMode] = useState<"day" | "week">("day");
   const [anchor, setAnchor] = useState(() => new Date());
   const updateStatus = useUpdateAppointmentStatus();
+  const now = useNow();
 
   const range = useMemo(() => {
     const from = new Date(anchor);
@@ -87,13 +87,19 @@ function ScheduleView() {
       }
     >
       {isLoading && <p className="gotham text-[var(--dash-text-muted)] text-[15px]">Loading schedule…</p>}
+      {updateStatus.error && <p className="gotham text-red-400 text-[14px] mb-4">{updateStatus.error.message}</p>}
       {!isLoading && appointments.length === 0 && (
         <p className="gotham text-[var(--dash-text-faint)] text-[15px]">No appointments in this window.</p>
       )}
 
       <div className="flex flex-col gap-4">
         {appointments.map((a: Appointment) => (
-          <div key={a.id} className="border border-[var(--dash-border)] rounded-[18px] p-6 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <div
+            key={a.id}
+            className={`border rounded-[18px] p-6 flex flex-wrap items-center gap-x-8 gap-y-3 ${
+              a.status === "no_show" ? `border-red-400/30 ${noShowRowClass}` : "border-[var(--dash-border)]"
+            }`}
+          >
             <div className="w-[130px] shrink-0">
               <p className="gotham font-bold text-[#cda873] text-[18px]">{timeLabel(a.start_time)}</p>
               <p className="gotham text-[var(--dash-text-muted)] text-[13px]">
@@ -120,15 +126,12 @@ function ScheduleView() {
                   key={action.to}
                   disabled={updateStatus.isPending}
                   onClick={() => updateStatus.mutate({ id: a.id, status: action.to })}
-                  className={`gotham text-[13px] px-4 py-2 rounded-full transition-colors cursor-pointer ${
-                    action.to === "no_show"
-                      ? "text-red-400 border border-red-400/40 hover:bg-red-400/10"
-                      : "bg-[#cba660] hover:bg-[#b8934e] text-black font-bold"
-                  }`}
+                  className="gotham text-[13px] px-4 py-2 rounded-full transition-colors cursor-pointer bg-[#cba660] hover:bg-[#b8934e] text-black font-bold"
                 >
                   {action.label}
                 </button>
               ))}
+              <NoShowButton appointment={a} now={now} />
             </div>
           </div>
         ))}

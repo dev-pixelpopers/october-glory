@@ -32,6 +32,7 @@ class Appointment extends Model
         'booking_reference', 'client_id', 'package_id', 'free_consultation_for_id', 'worker_id', 'start_time', 'end_time',
         'total_duration_minutes', 'subtotal_amount', 'member_discount_amount', 'loyalty_points_used',
         'discount_amount', 'total_amount', 'payment_method', 'payment_status',
+        'square_payment_id', 'payment_receipt_url', 'paid_at',
         'status', 'notes',
     ];
 
@@ -46,6 +47,7 @@ class Appointment extends Model
             'member_discount_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 

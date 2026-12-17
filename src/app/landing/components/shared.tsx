@@ -172,11 +172,13 @@ export function ArrowLink({ children, tone = "light", href, onClick, external, c
 export function PillButton({
   children,
   href,
+  target,
   tone = "dark",
   className = "",
 }: {
   children: React.ReactNode;
   href: string;
+  target?: string;
   tone?: "dark" | "light" | "gold";
   className?: string;
 }) {
@@ -188,10 +190,11 @@ export function PillButton({
   return (
     <Link
       href={href}
+      target={target}
       className={`book-btn flex gap-[clamp(6px,5.03px_+_0.259vw,10px)] items-center border rounded-4xl py-[clamp(3px,2.76px_+_0.065vw,4px)] pl-[clamp(3px,2.51px_+_0.13vw,5px)] pr-[clamp(16px,13.81px_+_0.583vw,25px)] justify-center text-[length:clamp(15px,14.27px_+_0.194vw,18px)] gotham transition-colors duration-300 w-max ${tones[tone]} ${className}`}
     >
       <span className="btn-icon w-[clamp(34px,31.81px_+_0.583vw,43px)] h-[clamp(34px,31.81px_+_0.583vw,43px)] shrink-0">
-        <img src="/images/btn-arrow.svg" alt="" className={tone === "light" ? "brightness-0 invert" : ""} />
+        <img src="/images/btn-arrow.svg" alt="" className={tone === "light" ? "brightness-100" : ""} />
       </span>
       {children}
     </Link>

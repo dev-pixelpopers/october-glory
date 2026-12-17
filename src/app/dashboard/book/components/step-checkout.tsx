@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import CheckoutGate from "./checkout-gate";
+import SquareCardField, { type SquareCardFieldHandle } from "@/app/components/payments/square-card-field";
+import { splitName } from "@/lib/payments/square";
 import { useCreateAppointment } from "@/lib/api/hooks/booking";
 import { useLoyaltyBalance } from "@/lib/api/hooks/loyalty";
 import { useMe } from "@/lib/api/hooks/auth";
@@ -66,6 +68,10 @@ function CheckoutInner({
   const { data: me } = useMe();
   const createAppointment = useCreateAppointment();
   const [notes, setNotes] = useState("");
+  const cardRef = useRef<SquareCardFieldHandle>(null);
+  const [cardReady, setCardReady] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [tokenizing, setTokenizing] = useState(false);
 
   // Mirrors the API: the member discount comes off first, then points redeem
   // against what's left.
@@ -83,7 +89,39 @@ function CheckoutInner({
   const discount = pointsUsed * rate;
   const total = Math.max(0, afterMember - discount);
 
-  const confirm = () => {
+  // Fully covered by member discount / points: nothing to charge.
+  const needsCard = paymentMethod === "card" && total > 0;
+  const busy = tokenizing || createAppointment.isPending;
+
+  const confirm = async () => {
+    setCardError(null);
+    createAppointment.reset();
+
+    let paymentToken: string | undefined;
+    if (needsCard) {
+      if (!cardRef.current || !cardReady) {
+        setCardError("The secure card form is still loading. Please wait a moment.");
+        return;
+      }
+      setTokenizing(true);
+      try {
+        paymentToken = await cardRef.current.tokenize({
+          amount: total.toFixed(2),
+          billingContact: {
+            ...splitName(me?.name ?? ""),
+            email: me?.email ?? undefined,
+            phone: me?.phone ?? undefined,
+            countryCode: "US",
+          },
+        });
+      } catch (err) {
+        setCardError(err instanceof Error ? err.message : "Please check your card details.");
+        return;
+      } finally {
+        setTokenizing(false);
+      }
+    }
+
     createAppointment.mutate(
       {
         package_id: selectedPackage?.id ?? null,
@@ -91,6 +129,7 @@ function CheckoutInner({
         worker_id: workerId ?? slot.worker_id,
         start_time: slot.start,
         payment_method: paymentMethod,
+        payment_token: paymentToken,
         loyalty_points_used: pointsUsed,
         notes: notes || undefined,
       },
@@ -321,6 +360,12 @@ function CheckoutInner({
             </label>
           ))}
         </div>
+
+        {needsCard && (
+          <div className="mt-6">
+            <SquareCardField ref={cardRef} onReadyChange={setCardReady} />
+          </div>
+        )}
       </div>
 
       {/* Notes */}
@@ -332,18 +377,26 @@ function CheckoutInner({
         className="w-full bg-[#1d1d1d] border border-white/15 rounded-[22px] px-6 py-4 text-white gotham text-[16px] placeholder:text-white/35 focus:border-[#cba660] focus:outline-none transition-colors mb-6"
       />
 
-      {createAppointment.error && (
+      {(cardError || createAppointment.error) && (
         <p className="gotham text-red-400 text-center text-[15px] mb-4">
-          {createAppointment.error.message}
+          {cardError ?? createAppointment.error?.message}
         </p>
       )}
 
       <button
         onClick={confirm}
-        disabled={createAppointment.isPending}
+        disabled={busy || (needsCard && !cardReady)}
         className="w-full bg-[#cba660] hover:bg-[#b8934e] disabled:opacity-50 text-black gotham font-bold text-[19px] rounded-full py-5 transition-colors cursor-pointer"
       >
-        {createAppointment.isPending ? "Securing your slot…" : `Confirm Booking · ${money(total)}`}
+        {tokenizing
+          ? "Verifying your card…"
+          : createAppointment.isPending
+            ? needsCard
+              ? "Processing payment…"
+              : "Securing your slot…"
+            : needsCard
+              ? `Pay & Confirm · ${money(total)}`
+              : `Confirm Booking · ${money(total)}`}
       </button>
     </div>
   );

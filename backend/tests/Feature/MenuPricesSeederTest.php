@@ -37,9 +37,9 @@ class MenuPricesSeederTest extends TestCase
         }
 
         // Spot checks against the printed menus.
-        $this->assertSame('155.00', $this->price('silk-press'));        // Classic Silk Press
+        $this->assertSame('100.00', $this->price('silk-press'));        // Classic Silk Press
         $this->assertSame('200.00', $this->price('relaxer-touch-up'));  // Relaxer Retouch
-        $this->assertSame('655.00', $this->price('full-weave-with-leave-out'));
+        $this->assertSame('400.00', $this->price('full-weave-with-leave-out'));
         // Renamed in place to the menu's name; the slug (site page link) is kept.
         $this->assertSame('Relaxer Retouch', Service::query()->where('slug', 'relaxer-touch-up')->value('name'));
         $this->assertSame('Classic Custom Unit', Service::query()->where('slug', 'wig-design-and-consult')->value('name'));

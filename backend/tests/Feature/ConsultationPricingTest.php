@@ -80,6 +80,7 @@ class ConsultationPricingTest extends TestCase
     {
         Sanctum::actingAs($this->admin(), ['*']);
         $service = Service::query()->where('name', 'Wig Prep')->firstOrFail();
+        $before = $service->priceHistory()->count();
 
         $this->putJson("/api/admin/services/{$service->id}", ['price_by_consultation' => true])
             ->assertOk()
@@ -87,6 +88,6 @@ class ConsultationPricingTest extends TestCase
 
         // The old fixed price was closed, not overwritten.
         $this->assertSame(1, $service->priceHistory()->whereNull('effective_until')->count());
-        $this->assertSame(2, $service->priceHistory()->count());
+        $this->assertSame($before + 1, $service->priceHistory()->count());
     }
 }

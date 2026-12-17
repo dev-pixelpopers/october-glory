@@ -50,6 +50,17 @@ npm run dev
   - **Worker:** day/week schedule with live status controls (check-in → in-progress → complete / no-show), rating + feedback list.
   - **Client:** appointments (cancel ≥24h ahead, review completed visits), loyalty ledger + shoutout screenshot upload (drag-and-drop, 5 MB png/jpg/webp → `POST /api/shoutout-claims` multipart → `storage/app/public/shoutouts`, served via `php artisan storage:link`), membership placeholder, profile with guest→password conversion.
 
+## Payments (Square)
+
+Card payments for **shop orders** (`/checkout`) and **bookings** (`/dashboard/book`) go through Square.
+
+- **Sandbox ↔ production:** set `SQUARE_ENVIRONMENT=sandbox|production` in `backend/.env`. It switches the app ID, access token and location ID (`SQUARE_SANDBOX_*` + `SQUARE_LOCATION_ID` vs `SQUARE_PRODUCTION_*`) **and** the card form the browser loads; the frontend has no Square settings of its own (it reads `GET /api/payments/config`). Run `php artisan config:clear` after changing it if config is cached.
+- **Flow:** Square's iframe tokenizes the card in the browser (with 3-D Secure when the bank asks) → the token goes to `POST /api/v1/orders` or `POST /api/appointments` as `payment_token` → the API charges the **server-calculated** total inside the order/booking DB transaction. A decline returns 402 (`code: PAYMENT_FAILED`) and rolls everything back (no order, stock restored, slot freed, no loyalty entries); a successful charge whose record then fails to save is refunded automatically.
+- Paid records store `square_payment_id`, `payment_receipt_url` and `paid_at`. Pay-upon-arrival / pay-in-studio stays `pending` and never calls Square.
+- **Not automatic:** cancelling a paid booking or order does not refund it — refund from the Square Dashboard.
+- **Sandbox test card:** 4111 1111 1111 1111, CVV 111, any future expiry, any ZIP (decline: 4000 0000 0000 0002). Server-side tests can use the source IDs `cnon:card-nonce-ok` / `cnon:card-nonce-declined`.
+- **Local PHP needs a CA bundle** for HTTPS to Square (`curl.cainfo` / `openssl.cafile` in the user php.ini; see the Windows note above).
+
 ## Architecture invariants
 
 - **Prices are append-only:** changes close the active `service_price_history` row (`effective_until = now()`) and open a new one; appointment line items snapshot price/duration at booking.

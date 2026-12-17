@@ -11,6 +11,7 @@ import { useWorkers } from "@/lib/api/hooks/catalog";
 import type { Appointment, AppointmentStatus } from "@/lib/api/types";
 import { money, shortDate, timeLabel } from "@/lib/format";
 import { buttonGhost, buttonGold, Card, inputClass, StatusBadge } from "../dashboard-shell";
+import { NoShowButton, noShowRowClass, useNow } from "../no-show";
 import { Modal } from "./service-manager";
 import { Pagination } from "./audit-log-viewer";
 
@@ -40,6 +41,7 @@ export default function MasterCalendar() {
     page: filters.page,
   });
   const cancel = useCancelAppointment();
+  const now = useNow();
 
   const set = (patch: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...patch });
   const resetFilters = () => setFilters(INITIAL_FILTERS);
@@ -156,7 +158,7 @@ export default function MasterCalendar() {
                 </tr>
               )}
               {(data?.data ?? []).map((a) => (
-                <tr key={a.id}>
+                <tr key={a.id} className={a.status === "no_show" ? noShowRowClass : undefined}>
                   <td className="gotham text-[#cda873] text-[14px] py-4 pr-4">{a.booking_reference}</td>
                   <td className="gotham text-[var(--dash-text)] text-[14px] pr-4 whitespace-nowrap">
                     {shortDate(a.start_time)}
@@ -189,6 +191,7 @@ export default function MasterCalendar() {
                         >
                           Cancel
                         </button>
+                        <NoShowButton appointment={a} now={now} compact />
                       </div>
                     )}
                   </td>

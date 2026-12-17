@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\SquarePaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +17,21 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    /** Delivery prices, mirrored on the checkout page. */
+    public const SHIPPING_RATES = [
+        'standard' => 0.00,
+        'express' => 35.00,
+        'pickup' => 0.00,
+    ];
+
     /**
      * Store a new e-commerce order (public / guest or authenticated client).
+     *
+     * Card orders are charged through Square inside the order transaction:
+     * a declined card rolls back the order and its stock deduction, and a
+     * charge whose order then fails to save is refunded.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, SquarePaymentService $payments): JsonResponse
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
@@ -37,9 +49,11 @@ class OrderController extends Controller
             'shipping_state' => ['required', 'string', 'max:100'],
             'shipping_postal_code' => ['required', 'string', 'max:20'],
             'shipping_country' => ['nullable', 'string', 'max:100'],
-            'shipping_method' => ['nullable', 'string'],
+            'shipping_method' => ['nullable', 'string', 'in:standard,express,pickup'],
 
-            'payment_method' => ['nullable', 'string'],
+            // card = pay now via Square; pickup = pay in studio
+            'payment_method' => ['nullable', 'string', 'in:card,pickup'],
+            'payment_token' => ['nullable', 'required_if:payment_method,card', 'string', 'max:512'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -48,89 +62,142 @@ class OrderController extends Controller
             $user = User::where('email', $validated['customer_email'])->first();
         }
 
-        $order = DB::transaction(function () use ($validated, $user) {
-            $rawItems = $validated['items'];
-            $productIds = collect($rawItems)->pluck('product_id')->unique()->all();
+        $validated['payment_method'] ??= 'card';
+        if ($validated['payment_method'] === 'card' && blank($validated['payment_token'] ?? null)) {
+            throw ValidationException::withMessages(['payment_token' => 'Please enter your card details to pay by card.']);
+        }
 
-            $products = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+        /** @var array|null $charged Square payment, once the card has been charged */
+        $charged = null;
 
-            $orderItemsData = [];
-            $subtotal = 0.0;
-
-            foreach ($rawItems as $item) {
-                $pid = (int) $item['product_id'];
-                $qty = (int) $item['quantity'];
-
-                /** @var Product|null $prod */
-                $prod = $products->get($pid);
-
-                if (!$prod || !$prod->is_active) {
-                    throw ValidationException::withMessages([
-                        'items' => ["The product '{$prod?->name}' is no longer available."],
-                    ]);
-                }
-
-                if ($prod->stock !== null && $prod->stock < $qty) {
-                    throw ValidationException::withMessages([
-                        'items' => ["Only {$prod->stock} units of '{$prod->name}' are currently in stock."],
-                    ]);
-                }
-
-                // Deduct inventory
-                if ($prod->stock !== null) {
-                    $prod->decrement('stock', $qty);
-                }
-
-                $unitPrice = (float) $prod->price;
-                $lineTotal = round($unitPrice * $qty, 2);
-                $subtotal += $lineTotal;
-
-                $orderItemsData[] = [
-                    'product_id' => $prod->id,
-                    'product_name' => $prod->name,
-                    'product_slug' => $prod->slug,
-                    'product_image' => $prod->image ?? $prod->background_image,
-                    'variant_id' => $item['variant_id'] ?? null,
-                    'unit_price' => $unitPrice,
-                    'quantity' => $qty,
-                    'line_total' => $lineTotal,
-                ];
+        try {
+            // By-reference capture so a charge made inside is visible to the refund below.
+            $order = DB::transaction(function () use ($validated, $user, $payments, &$charged) {
+                return $this->createOrder($validated, $user, $payments, $charged);
+            });
+        } catch (\Throwable $e) {
+            if ($charged !== null) {
+                $payments->refund($charged['id'], $charged['amount_money']['amount'] / 100, 'Order could not be completed');
             }
 
-            $shippingCost = 0.00; // Free luxury studio shipping
-            $tax = 0.00;
-            $total = round($subtotal + $shippingCost + $tax, 2);
+            throw $e;
+        }
 
-            $order = Order::create([
-                'order_number' => Order::generateOrderNumber(),
-                'user_id' => $user?->id,
-                'status' => Order::STATUS_PENDING,
+        $this->notifyOrderPlaced($order);
+
+        $order->load('items');
+
+        return response()->json([
+            'message' => 'Order placed successfully',
+            'order' => new OrderResource($order),
+        ], 201);
+    }
+
+    protected function createOrder(array $validated, ?User $user, SquarePaymentService $payments, ?array &$charged): Order
+    {
+        $rawItems = $validated['items'];
+        $productIds = collect($rawItems)->pluck('product_id')->unique()->all();
+
+        $products = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+
+        $orderItemsData = [];
+        $subtotal = 0.0;
+
+        foreach ($rawItems as $item) {
+            $pid = (int) $item['product_id'];
+            $qty = (int) $item['quantity'];
+
+            /** @var Product|null $prod */
+            $prod = $products->get($pid);
+
+            if (!$prod || !$prod->is_active) {
+                throw ValidationException::withMessages([
+                    'items' => ["The product '{$prod?->name}' is no longer available."],
+                ]);
+            }
+
+            if ($prod->stock !== null && $prod->stock < $qty) {
+                throw ValidationException::withMessages([
+                    'items' => ["Only {$prod->stock} units of '{$prod->name}' are currently in stock."],
+                ]);
+            }
+
+            // Deduct inventory
+            if ($prod->stock !== null) {
+                $prod->decrement('stock', $qty);
+            }
+
+            $unitPrice = (float) $prod->price;
+            $lineTotal = round($unitPrice * $qty, 2);
+            $subtotal += $lineTotal;
+
+            $orderItemsData[] = [
+                'product_id' => $prod->id,
+                'product_name' => $prod->name,
+                'product_slug' => $prod->slug,
+                'product_image' => $prod->image ?? $prod->background_image,
+                'variant_id' => $item['variant_id'] ?? null,
+                'unit_price' => $unitPrice,
+                'quantity' => $qty,
+                'line_total' => $lineTotal,
+            ];
+        }
+
+        $shippingMethod = $validated['shipping_method'] ?? 'standard';
+        $shippingCost = self::SHIPPING_RATES[$shippingMethod];
+        $tax = 0.00;
+        $total = round($subtotal + $shippingCost + $tax, 2);
+
+        $order = Order::create([
+            'order_number' => Order::generateOrderNumber(),
+            'user_id' => $user?->id,
+            'status' => Order::STATUS_PENDING,
+            'payment_status' => Order::PAYMENT_PENDING,
+            'payment_method' => $validated['payment_method'],
+            'customer_name' => $validated['customer_name'],
+            'customer_email' => $validated['customer_email'],
+            'customer_phone' => $validated['customer_phone'],
+            'shipping_address_line1' => $validated['shipping_address_line1'],
+            'shipping_address_line2' => $validated['shipping_address_line2'] ?? null,
+            'shipping_city' => $validated['shipping_city'],
+            'shipping_state' => $validated['shipping_state'],
+            'shipping_postal_code' => $validated['shipping_postal_code'],
+            'shipping_country' => $validated['shipping_country'] ?? 'United States',
+            'shipping_method' => $shippingMethod,
+            'shipping_cost' => $shippingCost,
+            'subtotal' => $subtotal,
+            'tax' => $tax,
+            'total' => $total,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        foreach ($orderItemsData as $itemData) {
+            $order->items()->create($itemData);
+        }
+
+        if ($validated['payment_method'] === 'card' && $total > 0) {
+            $charged = $payments->charge(
+                amount: $total,
+                sourceId: $validated['payment_token'],
+                referenceId: $order->order_number,
+                note: "October Glory order {$order->order_number}",
+                buyerEmail: $validated['customer_email'],
+                idempotencyKey: 'order-'.$order->order_number,
+            );
+
+            $order->update([
                 'payment_status' => Order::PAYMENT_PAID,
-                'payment_method' => $validated['payment_method'] ?? 'card',
-                'customer_name' => $validated['customer_name'],
-                'customer_email' => $validated['customer_email'],
-                'customer_phone' => $validated['customer_phone'],
-                'shipping_address_line1' => $validated['shipping_address_line1'],
-                'shipping_address_line2' => $validated['shipping_address_line2'] ?? null,
-                'shipping_city' => $validated['shipping_city'],
-                'shipping_state' => $validated['shipping_state'],
-                'shipping_postal_code' => $validated['shipping_postal_code'],
-                'shipping_country' => $validated['shipping_country'] ?? 'United States',
-                'shipping_method' => $validated['shipping_method'] ?? 'standard',
-                'shipping_cost' => $shippingCost,
-                'subtotal' => $subtotal,
-                'tax' => $tax,
-                'total' => $total,
-                'notes' => $validated['notes'] ?? null,
+                'square_payment_id' => $charged['id'],
+                'payment_receipt_url' => $charged['receipt_url'] ?? null,
+                'paid_at' => now(),
             ]);
+        }
 
-            foreach ($orderItemsData as $itemData) {
-                $order->items()->create($itemData);
-            }
+        return $order;
+    }
 
-            return $order;
-        });
-
+    protected function notifyOrderPlaced(Order $order): void
+    {
         // 1. Notify Admins
         try {
             NotificationService::notifyAdmins(
@@ -168,13 +235,6 @@ class OrderController extends Controller
                 logger()->warning('Failed to send client order notification: ' . $e->getMessage());
             }
         }
-
-        $order->load('items');
-
-        return response()->json([
-            'message' => 'Order placed successfully',
-            'order' => new OrderResource($order),
-        ], 201);
     }
 
     /**

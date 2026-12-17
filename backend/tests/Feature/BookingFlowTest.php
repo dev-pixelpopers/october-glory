@@ -80,7 +80,7 @@ class BookingFlowTest extends TestCase
             'service_ids' => [$service->id],
             'worker_id' => $worker->id,
             'start_time' => $this->nextTuesdayAt('11:00:00'),
-            'payment_method' => 'card',
+            'payment_method' => 'pay_upon_arrival',
         ];
 
         $this->actingAs($client)->postJson('/api/appointments', $payload)->assertCreated();
@@ -103,7 +103,7 @@ class BookingFlowTest extends TestCase
             'service_ids' => [$service->id],
             'worker_id' => null,
             'start_time' => $this->nextTuesdayAt('14:00:00'),
-            'payment_method' => 'card',
+            'payment_method' => 'pay_upon_arrival',
             'loyalty_points_used' => 100, // × $0.10 = $10 off
         ]);
 

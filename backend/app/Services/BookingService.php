@@ -21,6 +21,7 @@ class BookingService
         protected AvailabilityService $availability,
         protected LoyaltyService $loyalty,
         protected MembershipService $membership,
+        protected SquarePaymentService $payments,
         protected ConsultationService $consultation,
     ) {}
 
@@ -33,6 +34,11 @@ class BookingService
      *
      * @param  int[]  $serviceIds
      * @param  int|null  $workerUserId  null = "Any Specialist" auto-routing
+     * @param  string|null  $paymentToken  Square Web Payments SDK card token (card bookings)
+     *
+     * Card bookings are charged inside the same transaction, after the slot is
+     * locked and the total is known: a declined card rolls the whole booking
+     * back, and a charge whose booking then fails to save is refunded.
      */
     public function book(
         User $client,
@@ -43,6 +49,7 @@ class BookingService
         int $loyaltyPointsUsed = 0,
         ?string $notes = null,
         ?int $packageId = null,
+        ?string $paymentToken = null,
     ): Appointment {
         $package = null;
         if ($packageId !== null) {
@@ -113,114 +120,177 @@ class BookingService
             throw new SlotUnavailableException('No qualified specialist works that time window.');
         }
 
-        return DB::transaction(function () use (
-            $client, $services, $package, $candidates, $start, $end, $duration,
-            $paymentMethod, $loyaltyPointsUsed, $notes, $followUp,
-        ) {
-            // Lock the service booking so two requests can't both use its one
-            // free follow-up, then make sure it's still unused.
-            if ($followUp) {
-                $locked = Appointment::query()->whereKey($followUp->id)->lockForUpdate()->first();
-                $used = $locked?->freeConsultations()
-                    ->where('status', '!=', Appointment::STATUS_CANCELLED)
-                    ->exists();
+        /** @var array|null $charged Square payment, once the card has been charged */
+        $charged = null;
 
-                if (! $locked || $used) {
-                    throw ValidationException::withMessages([
-                        'service_ids' => 'Your free follow-up consultation was just used. Please try again.',
-                    ]);
-                }
+        try {
+            return DB::transaction(function () use (
+                $client, $services, $package, $candidates, $start, $end, $duration,
+                $paymentMethod, $loyaltyPointsUsed, $notes, $paymentToken, $followUp, &$charged,
+            ) {
+                return $this->bookLocked(
+                    $client, $services, $package, $candidates, $start, $end, $duration,
+                    $paymentMethod, $loyaltyPointsUsed, $notes, $paymentToken, $followUp, $charged,
+                );
+            });
+        } catch (\Throwable $e) {
+            if ($charged !== null) {
+                $this->payments->refund(
+                    $charged['id'],
+                    $charged['amount_money']['amount'] / 100,
+                    'Booking could not be completed',
+                );
             }
 
-            $worker = $this->lockFreeWorker($candidates, $start, $end);
+            throw $e;
+        }
+    }
 
-            if (! $worker) {
-                throw new SlotUnavailableException('That slot was just taken — please pick another time.');
-            }
+    protected function bookLocked(
+        User $client, $services, ?Package $package, $candidates, CarbonImmutable $start, CarbonImmutable $end,
+        int $duration, string $paymentMethod, int $loyaltyPointsUsed, ?string $notes, ?string $paymentToken,
+        ?Appointment $followUp, ?array &$charged,
+    ): Appointment {
+        // Lock the service booking so two requests can't both use its one
+        // free follow-up, then make sure it's still unused.
+        if ($followUp) {
+            $locked = Appointment::query()->whereKey($followUp->id)->lockForUpdate()->first();
+            $used = $locked?->freeConsultations()
+                ->where('status', '!=', Appointment::STATUS_CANCELLED)
+                ->exists();
 
-            // Dynamic salon-wide concurrency ceiling (N active scheduled workers).
-            if (! $this->availability->salonHasCapacity($start, $end)) {
-                throw new SlotUnavailableException('The salon is fully booked for that window.');
-            }
-
-            // If booked under a package, use the package price; otherwise sum
-            // individual services. A free follow-up consultation costs nothing.
-            $subtotal = match (true) {
-                $followUp !== null => 0.0,
-                $package !== null => (float) $package->currentPrice->price,
-                default => $services->sum(fn (Service $s) => (float) $s->currentPrice->price),
-            };
-
-            // Members' discount comes off first; loyalty points then redeem
-            // against what is left, so points never pay for the member saving.
-            $memberDiscount = $this->membership->discountFor($client, $subtotal);
-            $afterMember = round($subtotal - $memberDiscount, 2);
-
-            [$discount, $pointsUsed] = $this->resolveRedemption($client, $loyaltyPointsUsed, $afterMember);
-            $total = round(max(0, $afterMember - $discount), 2);
-
-            $appointment = Appointment::query()->create([
-                'booking_reference' => $this->generateReference(),
-                'client_id' => $client->id,
-                'package_id' => $package?->id,
-                'free_consultation_for_id' => $followUp?->id,
-                'worker_id' => $worker->id,
-                'start_time' => $start,
-                'end_time' => $end,
-                'total_duration_minutes' => $duration,
-                'subtotal_amount' => $subtotal,
-                'member_discount_amount' => $memberDiscount,
-                'loyalty_points_used' => $pointsUsed,
-                'discount_amount' => $discount,
-                'total_amount' => $total,
-                'payment_method' => $paymentMethod,
-                'payment_status' => 'pending',
-                'status' => Appointment::STATUS_SCHEDULED,
-                'notes' => $notes,
-            ]);
-
-            // Immutable line-item snapshots from the active price history rows.
-            foreach ($services as $service) {
-                $appointment->lineItems()->create([
-                    'service_id' => $service->id,
-                    'price_at_booking' => $followUp ? '0.00' : $service->currentPrice->price,
-                    'duration_at_booking' => $followUp ? $duration : $service->duration_minutes,
+            if (! $locked || $used) {
+                throw ValidationException::withMessages([
+                    'service_ids' => 'Your free follow-up consultation was just used. Please try again.',
                 ]);
             }
+        }
 
-            if ($pointsUsed > 0) {
-                $this->loyalty->record(
-                    $client,
-                    -$pointsUsed,
-                    LoyaltyTransaction::TYPE_REDEMPTION,
-                    "Redeemed {$pointsUsed} points on booking {$appointment->booking_reference}",
-                    $appointment,
-                );
-            }
+        $worker = $this->lockFreeWorker($candidates, $start, $end);
 
-            // A free follow-up consultation earns no points: it comes with a
-            // booking that already earned them.
-            $reward = $followUp ? 0 : $this->loyalty->pointsPerBooking();
-            if ($reward > 0) {
-                $this->loyalty->record(
-                    $client,
-                    $reward,
-                    LoyaltyTransaction::TYPE_BOOKING_REWARD,
-                    "Earned {$reward} points for booking {$appointment->booking_reference}",
-                    $appointment,
-                );
-            }
+        if (! $worker) {
+            throw new SlotUnavailableException('That slot was just taken — please pick another time.');
+        }
 
-            // Lifecycle emails: instant confirmation + review ask 15 min after the session.
-            SendBookingConfirmationEmail::dispatch($appointment);
-            SendReviewSolicitationEmail::dispatch($appointment)
-                ->delay($appointment->end_time->addMinutes(15));
+        // Dynamic salon-wide concurrency ceiling (N active scheduled workers).
+        if (! $this->availability->salonHasCapacity($start, $end)) {
+            throw new SlotUnavailableException('The salon is fully booked for that window.');
+        }
 
-            $loaded = $appointment->load(['client', 'worker', 'lineItems.service', 'package']);
-            event(new \App\Events\AppointmentBooked($loaded));
+        // If booked under a package, use the package price; otherwise sum
+        // individual services. A free follow-up consultation costs nothing.
+        $subtotal = match (true) {
+            $followUp !== null => 0.0,
+            $package !== null => (float) $package->currentPrice->price,
+            default => $services->sum(fn (Service $s) => (float) $s->currentPrice->price),
+        };
 
-            return $loaded;
-        });
+        // Members' discount comes off first; loyalty points then redeem
+        // against what is left, so points never pay for the member saving.
+        $memberDiscount = $this->membership->discountFor($client, $subtotal);
+        $afterMember = round($subtotal - $memberDiscount, 2);
+
+        [$discount, $pointsUsed] = $this->resolveRedemption($client, $loyaltyPointsUsed, $afterMember);
+        $total = round(max(0, $afterMember - $discount), 2);
+
+        $appointment = Appointment::query()->create([
+            'booking_reference' => $this->generateReference(),
+            'client_id' => $client->id,
+            'package_id' => $package?->id,
+            'free_consultation_for_id' => $followUp?->id,
+            'worker_id' => $worker->id,
+            'start_time' => $start,
+            'end_time' => $end,
+            'total_duration_minutes' => $duration,
+            'subtotal_amount' => $subtotal,
+            'member_discount_amount' => $memberDiscount,
+            'loyalty_points_used' => $pointsUsed,
+            'discount_amount' => $discount,
+            'total_amount' => $total,
+            'payment_method' => $paymentMethod,
+            'payment_status' => 'pending',
+            'status' => Appointment::STATUS_SCHEDULED,
+            'notes' => $notes,
+        ]);
+
+        // Immutable line-item snapshots from the active price history rows.
+        foreach ($services as $service) {
+            $appointment->lineItems()->create([
+                'service_id' => $service->id,
+                'price_at_booking' => $followUp ? '0.00' : $service->currentPrice->price,
+                'duration_at_booking' => $followUp ? $duration : $service->duration_minutes,
+            ]);
+        }
+
+        if ($pointsUsed > 0) {
+            $this->loyalty->record(
+                $client,
+                -$pointsUsed,
+                LoyaltyTransaction::TYPE_REDEMPTION,
+                "Redeemed {$pointsUsed} points on booking {$appointment->booking_reference}",
+                $appointment,
+            );
+        }
+
+        // A free follow-up consultation earns no points: it comes with a
+        // booking that already earned them.
+        $reward = $followUp ? 0 : $this->loyalty->pointsPerBooking();
+        if ($reward > 0) {
+            $this->loyalty->record(
+                $client,
+                $reward,
+                LoyaltyTransaction::TYPE_BOOKING_REWARD,
+                "Earned {$reward} points for booking {$appointment->booking_reference}",
+                $appointment,
+            );
+        }
+
+        if ($paymentMethod === 'card') {
+            $this->collectCardPayment($appointment, $client, $paymentToken, $charged);
+        }
+
+        // Lifecycle emails: instant confirmation + review ask 15 min after the session.
+        SendBookingConfirmationEmail::dispatch($appointment);
+        SendReviewSolicitationEmail::dispatch($appointment)
+            ->delay($appointment->end_time->addMinutes(15));
+
+        $loaded = $appointment->load(['client', 'worker', 'lineItems.service', 'package']);
+        event(new \App\Events\AppointmentBooked($loaded));
+
+        return $loaded;
+    }
+
+    /** Charge the booking total to the tokenized card and mark it paid. */
+    protected function collectCardPayment(Appointment $appointment, User $client, ?string $paymentToken, ?array &$charged): void
+    {
+        $total = (float) $appointment->total_amount;
+
+        // Fully covered by discounts/points — nothing to charge.
+        if ($total <= 0) {
+            $appointment->update(['payment_status' => 'paid', 'paid_at' => now()]);
+
+            return;
+        }
+
+        if (blank($paymentToken)) {
+            throw ValidationException::withMessages(['payment_token' => 'Please enter your card details to pay by card.']);
+        }
+
+        $charged = $this->payments->charge(
+            amount: $total,
+            sourceId: $paymentToken,
+            referenceId: $appointment->booking_reference,
+            note: "October Glory booking {$appointment->booking_reference}",
+            buyerEmail: $client->email,
+            idempotencyKey: 'booking-'.$appointment->booking_reference,
+        );
+
+        $appointment->update([
+            'payment_status' => 'paid',
+            'square_payment_id' => $charged['id'],
+            'payment_receipt_url' => $charged['receipt_url'] ?? null,
+            'paid_at' => now(),
+        ]);
     }
 
     /**

@@ -29,6 +29,9 @@ class Order extends Model
         'status',
         'payment_status',
         'payment_method',
+        'square_payment_id',
+        'payment_receipt_url',
+        'paid_at',
         'customer_name',
         'customer_email',
         'customer_phone',
@@ -58,6 +61,7 @@ class Order extends Model
             'total' => 'decimal:2',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 

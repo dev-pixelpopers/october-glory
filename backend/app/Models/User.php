@@ -13,7 +13,10 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'avatar_url', 'role', 'is_active', 'is_guest'])]
+#[Fillable([
+    'name', 'email', 'password', 'phone', 'avatar_url', 'role', 'is_active', 'is_guest',
+    'birthdate', 'gender', 'address', 'card_on_file', 'legacy_no_show_count', 'imported_at',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -21,7 +24,9 @@ class User extends Authenticatable
     use Auditable, HasApiTokens, HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_WORKER = 'worker';
+
     public const ROLE_CLIENT = 'client';
 
     protected function casts(): array
@@ -31,7 +36,19 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'is_guest' => 'boolean',
+            'birthdate' => 'date',
+            'legacy_no_show_count' => 'integer',
+            'imported_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Passwordless guest account (guest checkout or customer import). Anything
+     * else — a password set, or a non-client role — is a full account.
+     */
+    public function isPasswordlessGuest(): bool
+    {
+        return $this->is_guest && $this->password === null && $this->role === self::ROLE_CLIENT;
     }
 
     public function isAdmin(): bool

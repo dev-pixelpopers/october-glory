@@ -42,11 +42,11 @@ export default function FinalCountdown() {
 
   const units = countdown
     ? [
-        { v: countdown.days, l: "Days" },
-        { v: countdown.hours, l: "Hrs" },
-        { v: countdown.minutes, l: "Min" },
-        { v: countdown.seconds, l: "Sec" },
-      ]
+      { v: countdown.days, l: "Days" },
+      { v: countdown.hours, l: "Hrs" },
+      { v: countdown.minutes, l: "Min" },
+      { v: countdown.seconds, l: "Sec" },
+    ]
     : [];
 
   return (
@@ -70,7 +70,7 @@ export default function FinalCountdown() {
             See You On
           </h2>
           <div className="flex overflow-hidden valturin text-[length:clamp(44px,20.21px_+_6.343vw,142px)] leading-[1.05] text-transparent bg-gradient-to-b from-[#f1dcaa] via-[#C0A062] to-[#7d5538] bg-clip-text">
-            {"19.01.2027".split("").map((ch, i) => (
+            {"01.02.2027".split("").map((ch, i) => (
               <span key={i} className="fc-char inline-block">
                 {ch}
               </span>

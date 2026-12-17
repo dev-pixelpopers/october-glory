@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\ClientImportController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\LoyaltyController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\PaymentConfigController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ServiceCategoryController;
@@ -45,6 +47,7 @@ Route::post('/v1/cart/validate', [CartController::class, 'validateCart']);
 Route::post('/orders', [OrderController::class, 'store']);
 Route::post('/v1/orders', [OrderController::class, 'store']);
 Route::get('/orders/lookup', [OrderController::class, 'lookup']);
+Route::get('/payments/config', [PaymentConfigController::class, 'show']);
 Route::get('/v1/orders/lookup', [OrderController::class, 'lookup']);
 
 /* --------------------------- Authenticated ------------------------------- */
@@ -113,6 +116,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/uploads/video', [UploadController::class, 'video']);
 
         Route::get('/clients', [ClientController::class, 'index']);
+        Route::post('/clients/import', [ClientImportController::class, 'store']);
         Route::put('/clients/{client}/membership', [ClientController::class, 'updateMembership']);
 
         Route::get('/products', [ProductController::class, 'adminIndex']);

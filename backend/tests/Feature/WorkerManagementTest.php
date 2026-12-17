@@ -50,7 +50,7 @@ class WorkerManagementTest extends TestCase
             'service_ids' => [Service::query()->first()->id],
             'worker_id' => $worker->id,
             'start_time' => now()->next('Tuesday')->format('Y-m-d').' 11:00:00',
-            'payment_method' => 'card',
+            'payment_method' => 'pay_upon_arrival',
         ])->assertCreated();
 
         Sanctum::actingAs($this->admin(), ['*']);

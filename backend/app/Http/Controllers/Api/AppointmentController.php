@@ -63,6 +63,7 @@ class AppointmentController extends Controller
             loyaltyPointsUsed: (int) $request->validated('loyalty_points_used', 0),
             notes: $request->validated('notes'),
             packageId: $request->validated('package_id') !== null ? (int) $request->validated('package_id') : null,
+            paymentToken: $request->validated('payment_token'),
         );
 
         return new AppointmentResource($appointment->load(['review', 'package']));

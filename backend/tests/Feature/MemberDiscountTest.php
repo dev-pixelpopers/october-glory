@@ -47,27 +47,27 @@ class MemberDiscountTest extends TestCase
 
     public function test_non_member_pays_the_listed_price(): void
     {
-        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $155 (menu price)
+        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $100 (menu price)
 
         $response = $this->book($this->client(), $service);
 
         $this->assertSame('0.00', $response->json('data.member_discount_amount'));
-        $this->assertSame('155.00', $response->json('data.total_amount'));
+        $this->assertSame('100.00', $response->json('data.total_amount'));
     }
 
     public function test_member_gets_30_percent_off(): void
     {
         $client = $this->client();
         app(MembershipService::class)->grant($client);
-        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $155 (menu price)
+        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $100 (menu price)
 
         $response = $this->book($client, $service);
 
-        $this->assertSame('155.00', $response->json('data.subtotal_amount'));
-        $this->assertSame('46.50', $response->json('data.member_discount_amount'));
-        $this->assertSame('108.50', $response->json('data.total_amount'));
+        $this->assertSame('100.00', $response->json('data.subtotal_amount'));
+        $this->assertSame('30.00', $response->json('data.member_discount_amount'));
+        $this->assertSame('70.00', $response->json('data.total_amount'));
         // The line keeps the listed price; the discount sits on the appointment.
-        $this->assertSame('155.00', $response->json('data.services.0.price_at_booking'));
+        $this->assertSame('100.00', $response->json('data.services.0.price_at_booking'));
     }
 
     public function test_loyalty_points_redeem_after_the_member_discount(): void
@@ -75,14 +75,14 @@ class MemberDiscountTest extends TestCase
         $client = $this->client();
         app(MembershipService::class)->grant($client);
         $client->loyaltyTransactions()->create(['amount' => 500, 'type' => 'admin_adjustment', 'description' => 'Seed']);
-        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $155 → $108.50
+        $service = Service::query()->where('slug', 'silk-press')->firstOrFail(); // $100 → $70.00
 
-        // 500 pts × $0.10 = $50 off the $108.50 member price, not the listed $155.
+        // 500 pts × $0.10 = $50 off the $70.00 member price, not the listed $100.
         $response = $this->book($client, $service, 500);
 
-        $this->assertSame('46.50', $response->json('data.member_discount_amount'));
+        $this->assertSame('30.00', $response->json('data.member_discount_amount'));
         $this->assertSame('50.00', $response->json('data.discount_amount'));
-        $this->assertSame('58.50', $response->json('data.total_amount'));
+        $this->assertSame('20.00', $response->json('data.total_amount'));
     }
 
     public function test_expired_or_ended_membership_gets_no_discount(): void

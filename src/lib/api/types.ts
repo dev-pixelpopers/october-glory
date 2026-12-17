@@ -264,6 +264,10 @@ export interface Appointment {
   total_amount: string;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
+  /** Square payment ID once a card payment succeeds. */
+  payment_reference?: string | null;
+  payment_receipt_url?: string | null;
+  paid_at?: string | null;
   status: AppointmentStatus;
   notes: string | null;
   services: AppointmentLineItem[];
@@ -295,6 +299,8 @@ export interface BookingPayload {
   worker_id: number | null;
   start_time: string;
   payment_method: PaymentMethod;
+  /** Single-use Square card token (required when payment_method is "card"). */
+  payment_token?: string;
   loyalty_points_used: number;
   notes?: string;
 }
@@ -588,6 +594,10 @@ export interface Order {
   status: OrderStatus;
   payment_status: OrderPaymentStatus;
   payment_method: string;
+  /** Square payment ID once a card payment succeeds. */
+  payment_reference?: string | null;
+  payment_receipt_url?: string | null;
+  paid_at?: string | null;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
@@ -617,6 +627,8 @@ export interface CreateOrderPayload {
   shipping_country?: string;
   shipping_method?: string;
   payment_method?: string;
+  /** Single-use Square card token (required when payment_method is "card"). */
+  payment_token?: string;
   notes?: string | null;
 }
 

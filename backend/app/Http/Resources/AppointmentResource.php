@@ -33,6 +33,9 @@ class AppointmentResource extends JsonResource
             'total_amount' => (string) $this->total_amount,
             'payment_method' => $this->payment_method,
             'payment_status' => $this->payment_status,
+            'payment_reference' => $this->square_payment_id,
+            'payment_receipt_url' => $this->payment_receipt_url,
+            'paid_at' => $this->paid_at?->toIso8601String(),
             'status' => $this->status,
             'notes' => $this->notes,
             'services' => $this->whenLoaded('lineItems', fn () => $this->lineItems->map(fn ($item) => [

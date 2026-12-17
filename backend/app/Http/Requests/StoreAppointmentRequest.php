@@ -20,6 +20,8 @@ class StoreAppointmentRequest extends FormRequest
             'worker_id' => ['nullable', 'integer', 'exists:users,id'],
             'start_time' => ['required', 'date'],
             'payment_method' => ['required', 'in:card,pay_upon_arrival'],
+            // Single-use card token from the Square Web Payments SDK.
+            'payment_token' => ['nullable', 'string', 'max:512'],
             'loyalty_points_used' => ['sometimes', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
